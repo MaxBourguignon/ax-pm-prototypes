@@ -116,6 +116,8 @@ const IcoSupport = ({ s = 20, c }) => (
 
 // Loyalty — award ribbon from the shared icon catalog.
 const IcoLoyalty = ({ s = 20, c }) => <Ico.Loyalty s={s} c={c} />;
+// Connect — data integrations (ArenaSync customer view).
+const IcoConnect = ({ s = 20, c }) => <Ico.Connect s={s} c={c} />;
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
@@ -177,6 +179,13 @@ const NAV_TABS_L1 = [
       { id: "loyalty-settings",  label: "Settings",    link: "/loyalty/settings"  },
       { id: "loyalty-rewards",   label: "Rewards",     link: "/loyalty/rewards"   },
     ],
+  },
+  {
+    id: "connect",
+    label: "Connect",
+    Icon: IcoConnect,
+    link: "/connect",
+    subitems: [],
   },
 ];
 
