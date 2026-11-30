@@ -3,7 +3,9 @@
  *
  * A scripted stand-in for the AI. The AI never calculates: it picks a tool
  * (count, break down, over time) and fills in its parameters; the number
- * comes from the engine with a fixed definition. Three outcomes:
+ * comes from the engine with a fixed definition. It also returns the data
+ * shape and suggests the best-fitting visual; the user can pick another that
+ * fits. Three outcomes:
  *   tile     preview + "How this is calculated", then Keep / Change
  *   askBack  an ambiguous word is asked back before counting
  *   refuse   data not held: say what is missing, show no number
@@ -16,7 +18,8 @@ import { Btn } from '../../components/Btn';
 import { TextArea } from '../../components/Field';
 import Card from '../../components/Card';
 import Skeleton from '../../components/Skeleton';
-import { TileBody } from './Tile';
+import { TileBody, VizPicker } from './Tile';
+import { VIZ, vizOptions, whyBest } from './vizCatalog';
 import { EXAMPLE_QUESTIONS, scriptFor } from './mockData';
 
 export function HowCalculated({ calc, extra = [] }) {
@@ -92,6 +95,12 @@ export default function AskPanel({ open, onClose, onKeep, compare }) {
               <span style={{ ...TY.labelLg, fontFamily: DS.ff, color: DS.textStrong }}>{result.tile.title}</span>
               <TileBody tile={result.tile} compare={compare === 'none' ? 'prev' : compare} />
             </Card>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <span style={{ ...TY.labelMd, fontFamily: DS.ff, color: DS.textSecondary }}>
+                Suggested visual: {VIZ[vizOptions(result.tile)[0]].label}. {whyBest(result.tile)}
+              </span>
+              <VizPicker tile={result.tile} onChange={(v) => setResult({ ...result, tile: { ...result.tile, viz: v } })} />
+            </div>
             <HowCalculated calc={result.tile.calc} />
           </>
         )}

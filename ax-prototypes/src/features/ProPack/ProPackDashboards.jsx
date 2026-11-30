@@ -78,7 +78,7 @@ export default function ProPackDashboards() {
   const notify = (m) => { setToast(m); setTimeout(() => setToast(null), 2600); };
 
   const openDashboard = (d, ready) => {
-    setOpen({ id: d.id, name: d.name, ready, compare: d.defaultCompare ?? 'none', tiles: d.tiles.map((t) => TILES[t]) });
+    setOpen({ id: d.id, name: d.name, ready, compare: d.defaultCompare ?? 'none', tiles: d.tiles.map((t) => (typeof t === 'string' ? TILES[t] : t)) });
     setDirty(false);
   };
   const newDashboard = () => { setOpen({ id: 'new', name: 'New dashboard', ready: false, compare: 'none', tiles: [] }); setDirty(true); };
@@ -92,10 +92,13 @@ export default function ProPackDashboards() {
     notify('Tile kept on the dashboard');
   };
 
+  const changeViz = (id, viz) => {
+    setOpen((o) => ({ ...o, tiles: o.tiles.map((t) => (t.id === id ? { ...t, viz } : t)) }));
+    setDirty(true);
+  };
+
   const save = () => {
-    const d = { id: `m${Date.now()}`, name: saveName.trim(), owner: 'You', shared: 0, tiles: open.tiles.map((t) => t.id), defaultCompare: open.compare };
-    // Tiles from Ask are not in TILES; keep them by registering them.
-    open.tiles.forEach((t) => { if (!TILES[t.id]) TILES[t.id] = t; });
+    const d = { id: `m${Date.now()}`, name: saveName.trim(), owner: 'You', shared: 0, tiles: open.tiles, defaultCompare: open.compare };
     setMine((m) => [...m, d]);
     setOpen((o) => ({ ...o, id: d.id, name: d.name, ready: false }));
     setSaveOpen(false); setSaveName(''); setDirty(false);
@@ -177,7 +180,7 @@ export default function ProPackDashboards() {
       )}
       {state === 'ready' && open.tiles.length > 0 && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridAutoFlow: 'dense', gap: 16 }}>
-          {open.tiles.map((t) => <Tile key={t.id} tile={t} compare={open.compare} highlight={highlight === t.id} onDetail={setDetail} />)}
+          {open.tiles.map((t) => <Tile key={t.id} tile={t} compare={open.compare} highlight={highlight === t.id} onDetail={setDetail} onVizChange={changeViz} />)}
         </div>
       )}
 

@@ -64,3 +64,22 @@
 - Numbers are fake and must look plausible; no real client figures.
 
 --- END LLM SPEC ---
+
+## Tile visuals (added 30 Nov 2026)
+
+A tile is a spec, not code: `{ shape, viz, data }`. The AI returns the data shape and the app draws it with AX components (option C: the AI never writes chart code, so every number still comes from the engine and a saved tile refreshes without AI).
+
+| Data shape | Visuals that fit, best first | Rule for best fit |
+|---|---|---|
+| single (one number) | progress to target, number | progress only when a target exists |
+| series (over time) | columns, line, area, table | 8 periods or fewer: columns; more: line |
+| category (split by one field) | funnel / donut / ranked bars, columns, table | fixed order of steps: funnel; parts of one whole with 5 or fewer parts: donut; else ranked bars |
+| matrix (split by two fields) | heatmap, stacked columns, table | always heatmap first |
+| table | table | |
+
+- In the Ask panel the suggested visual is shown with one line on why, plus chips to pick another that fits.
+- On the dashboard every tile has a visual menu with only the visuals that fit its shape. The choice is kept when the dashboard is saved.
+- Adding a tile in the prototype is one `mk()` line in `mockData.js`. Adding a visual is one entry in `vizCatalog.js` plus its drawing in `Viz.jsx`.
+- Demo: dashboard "Visual catalogue (prototype only)" under Mine & shared, and the Ask examples on weekday and hour (heatmap), opt-in to buyer (funnel) and ticket types (donut).
+- Open: the palette has 6 categorical colours; a seventh part repeats a colour. Whether the client may also choose a visual that does not fit (not decided yet). All charts are custom (recharts), no design-system node exists for them.
+
