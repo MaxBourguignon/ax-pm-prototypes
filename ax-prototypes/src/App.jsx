@@ -20,6 +20,7 @@ import SmsManagement from './features/Sms/SmsManagement'
 import EntityMerge from './features/Admin/EntityMerge'
 import InsightCards from './features/InsightCards/InsightCards'
 import InsightsAll from './features/InsightCards/all/InsightsAll'
+import ProPackDashboards from './features/ProPack/ProPackDashboards'
 import AdminHome from './features/Admin/AdminHome'
 import Overview from './features/Overview/Overview'
 
@@ -52,6 +53,7 @@ function App() {
                     <Route path="/admin/entity-merge" element={<EntityMerge />} />
                     <Route path="/insights" element={<InsightCards />} />
                     <Route path="/insights/all-batches" element={<InsightsAll />} />
+                    <Route path="/pro-dashboards" element={<ProPackDashboards />} />
                 </Route>
             </Routes>
         </BrowserRouter>

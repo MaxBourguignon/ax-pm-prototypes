@@ -154,6 +154,7 @@ const NAV_TABS_L1 = [
     subitems: [
       { id: "insights",     label: "Insight cards",        link: "/insights" },
       { id: "insights-all", label: "All batches (mockup)", link: "/insights/all-batches" },
+      { id: "pro-dashboards", label: "Dashboards (Pro Pack, mockup)", link: "/pro-dashboards" },
     ],
   },
   {

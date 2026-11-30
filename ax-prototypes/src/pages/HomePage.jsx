@@ -10,6 +10,7 @@ const MODULES = [
   { icon: "🏅", label: "Loyalty module", desc: "Loyalty programme — score fan engagement and reward your best supporters", bg: "#EFF6FF", link: "/loyalty/dashboard" },
   { icon: "📱", label: "SMS Management", desc: "Build, send and analyze SMS campaigns directly from your CRM segments", bg: "#EFF6FF", link: "/sms" },
   { icon: "💡", label: "Insight Cards", desc: "Build your own key numbers by hand or in plain text, and open the people behind them as a segment", bg: "#EFF6FF", link: "/insights" },
+  { icon: "📊", label: "Pro Pack dashboards (working name)", desc: "Build your own dashboards by asking, with the same figures as your Looker dashboards. Mock data", bg: "#F5F3FF", link: "/pro-dashboards" },
   { icon: "📈", label: "Acquisition", desc: "See where your CRM contacts come from — by source type, source name, and over time", bg: "#EFF6FF", link: "/acquisition" },
 ];
 
