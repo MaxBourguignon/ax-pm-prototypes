@@ -11,9 +11,12 @@ import StatePreview from '../../components/StatePreview';
 import KpiCard from '../../components/Kpi';
 import Skeleton from '../../components/Skeleton';
 import Table from '../../components/Table';
-import Select, { MenuItem } from '../../components/Select';
+import ColumnCustomizer from '../../components/ColumnCustomizer';
+import Select from '../../components/Select';
+import { MenuItem } from '../../components/MenuItem';
 import { panelShell, PANEL_MAX_H } from '../../components/menuPanel';
 import PageHeader from '../../components/PageHeader';
+import Tabs from '../../components/Tabs';
 import ActionMenu from '../../components/ActionMenu';
 import Toast from '../../components/Toast';
 import { DrawerSection } from '../Contacts/ContactFormDrawer';
@@ -28,8 +31,9 @@ import { EmptyState, ErrorState, ConfirmDialog } from '../../components/Feedback
                horizontal inset (AppLayout already pads 32px) · 16px rhythm
      - cards   DS container shell: borderSection · radius 12 · shadowSm;
                titles Title/Medium, captions Label/Medium text/muted
-     - KPIs    DS KpiCard Type=Stat (label · value · delta) and Type=Donut
-               for the channel split
+     - KPIs    DS KpiCard Type=Stat (label · value · delta); the channel
+               breakdown donut is hidden for now
+     - record  a full-page Consent record, as on Lists (no detail drawer)
      - filters shared Select (fixed width → small arrow) for the range; the
                consent picker reuses Select's panel + MenuItem
      - list    the DS Table (toolbar search + bulk Options, two-line cells,
@@ -51,13 +55,6 @@ const CONSENT_COLORS = {
   'wa-billet':   DS.coral,         // #EE5A4F
   'analytics':   DS.orange,        // #FE9D55
   'sms-partner': DS.actionPrimary,       // #2575fc (single blue)
-};
-
-const CHANNEL_ICON = {
-  Email:    Ico.Mail,
-  SMS:      Ico.Sms,
-  WhatsApp: Ico.Whatsapp,
-  Push:     Ico.Bell,
 };
 
 const MONTH_LABELS = [
@@ -206,15 +203,21 @@ export default function ConsentsV3() {
   const [rangeId, setRangeId] = React.useState('12m');
   const [selection, setSelection] = React.useState(['nl-public', 'sms-promo', 'activites', 'nl-vip']);
   const [query, setQuery] = React.useState('');
+  const [columnConfig, setColumnConfig] = React.useState(DEFAULT_COLUMN_CONFIG);
+  const [sortKey, setSortKey] = React.useState('contacts');
+  const [sortDir, setSortDir] = React.useState('desc');
+  const [page, setPage] = React.useState(0);
   const [checked, setChecked] = React.useState([]);
-  const [openConsent, setOpenConsent] = React.useState(null); // consent object for detail drawer
+  const [recordId, setRecordId] = React.useState(null); // consent shown as a full-page record
+  const [statusById, setStatusById] = React.useState({}); // deactivate / reactivate from the record
   const [createOpen, setCreateOpen] = React.useState(false);
   const [editingConsent, setEditingConsent] = React.useState(null); // consent being edited, or null = create
   const [toast, setToast] = React.useState(null);
   const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 2800); };
 
   const range = DATE_RANGES.find((r) => r.id === rangeId) ?? DATE_RANGES[2];
-  const active = CONSENTS.filter((c) => c.status === 'active');
+  const consents = CONSENTS.map((c) => (statusById[c.id] ? { ...c, status: statusById[c.id] } : c));
+  const active = consents.filter((c) => c.status === 'active');
 
   // Headline KPIs (active only)
   const activeOptIns = active.reduce((s, c) => s + c.contacts, 0);
@@ -222,23 +225,38 @@ export default function ConsentsV3() {
   const activeConsents = active.length;
   const optInRate = Math.round(active.reduce((s, c) => s + c.optInRate, 0) / Math.max(1, active.length));
 
-  const channelTotals = Object.keys(CHANNEL_COLORS)
-    .map((ch) => ({ ch, value: active.filter((c) => c.channel === ch).reduce((s, c) => s + c.contacts, 0) }))
-    .filter((x) => x.value > 0);
-
-  const filtered = CONSENTS.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
+  const filtered = consents.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
+  const sorted = [...filtered].sort((a, b) => {
+    const av = sortVal(a, sortKey), bv = sortVal(b, sortKey);
+    if (av < bv) return sortDir === 'asc' ? -1 : 1;
+    if (av > bv) return sortDir === 'asc' ? 1 : -1;
+    return 0;
+  });
+  const pages = Math.ceil(sorted.length / PAGE_SIZE) || 1;
+  const pageSafe = Math.min(page, pages - 1);
+  const pageItems = sorted.slice(pageSafe * PAGE_SIZE, (pageSafe + 1) * PAGE_SIZE);
+  const toggleSort = (k) => {
+    if (sortKey === k) setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'));
+    else { setSortKey(k); setSortDir('asc'); }
+    setPage(0);
+  };
   const loading = viewState === 'loading';
 
   function toggleConsent(id) {
     setSelection((sel) => sel.includes(id) ? sel.filter((x) => x !== id) : (sel.length >= MAX_SERIES ? sel : [...sel, id]));
   }
   const openCreate = () => { setEditingConsent(null); setCreateOpen(true); };
-  const openEdit = (c) => { setOpenConsent(null); setEditingConsent(c); setCreateOpen(true); };
+  const openEdit = (c) => { setEditingConsent(c); setCreateOpen(true); };
+  const recordConsent = recordId ? consents.find((c) => c.id === recordId) : null;
 
   const toolbar = {
     search: query,
-    onSearchChange: setQuery,
+    onSearchChange: (v) => { setQuery(v); setPage(0); },
     searchPlaceholder: 'Search a consent…',
+    columnConfig: (
+      <ColumnCustomizer config={columnConfig} allColumns={CONSENT_COLUMNS}
+                        defaultConfig={DEFAULT_COLUMN_CONFIG} onChange={setColumnConfig} />
+    ),
     // Bulk actions on the ticked consents — the same "Options" menu as Lists.
     options: (
       <ActionMenu
@@ -259,6 +277,20 @@ export default function ConsentsV3() {
 
   return (
     <div style={{ minHeight: '100%', fontFamily: DS.ff, paddingBottom: 48 }}>
+      {recordConsent ? (
+        <ConsentRecordPage
+          consent={recordConsent}
+          onBack={() => setRecordId(null)}
+          onEdit={openEdit}
+          onToggleStatus={(c) => {
+            const next = c.status === 'active' ? 'deactivated' : 'active';
+            setStatusById((m) => ({ ...m, [c.id]: next }));
+            showToast(next === 'active' ? `“${c.name}” reactivated.` : `“${c.name}” deactivated.`);
+          }}
+          onToast={showToast}
+        />
+      ) : (
+      <>
       {/* Prototype state switcher — shared floating control */}
       <StatePreview groups={[{
         label: 'State', value: viewState, onChange: setViewState,
@@ -267,12 +299,10 @@ export default function ConsentsV3() {
 
       {/* ── Page header — Secondary + one Primary, as on Lists ─────────── */}
       <PageHeader
-        icon={<Ico.Scan s={20} c={DS.actionPrimary} />}
         title="Consents"
         description="Track and manage opt-in consents across your channels"
         actions={(
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Btn type="Tertiary" size="Medium" iconLeft={<Ico.AIicon />} onClick={() => showToast('Ask AI (demo).')}>Ask AI</Btn>
             <Btn type="Secondary" size="Medium" iconLeft={<Ico.Download s={18} />} onClick={() => showToast('Export generated (demo).')}>Export</Btn>
             <Btn type="Primary" size="Medium" iconLeft={<Ico.Plus s={18} />} onClick={openCreate}>Create a consent</Btn>
           </div>
@@ -292,86 +322,60 @@ export default function ConsentsV3() {
       {(viewState === 'ready' || loading) && (
         /* No horizontal inset: AppLayout already pads the page by 32px. */
         <div style={{ paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* KPI strip — 3 columns; the dataviz row below aligns to them */}
+          {/* KPI strip — DS KpiCard Type=Stat; delta only when it is a real change */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, alignItems: 'stretch' }}>
             <KpiCard loading={loading} label="Active opt-ins" value={fmtNum(activeOptIns)}
                      delta={`+${fmtNum(deltaVsRef)} since Jan 1`} trend="up" />
             <KpiCard loading={loading} label="Active consents" value={String(activeConsents)}
-                     delta="Excludes deactivated" trend="flat" />
+                     sub="Excludes deactivated consents" />
             <KpiCard loading={loading} label="Opt-in rate" value={`${optInRate}%`}
-                     delta="Average across active consents" trend="flat" />
+                     sub="Average across active consents" />
           </div>
 
-          {/* Dataviz row: evolution spans 2 columns, channel split 1 */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16, alignItems: 'stretch' }}>
-            <SectionCard
-              style={{ gridColumn: 'span 2' }}
-              title="Consents evolution"
-              sub="Monthly opted-in contacts, compared over time"
-              right={(
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <ConsentsFilter consents={CONSENTS} selection={selection} onToggle={toggleConsent} />
-                  <Select width={160} value={rangeId} onChange={setRangeId}
-                          options={DATE_RANGES.map((r) => ({ value: r.id, label: r.label }))} />
-                </div>
-              )}
-            >
-              {loading
-                ? <Skeleton width="100%" height={300} radius={8} />
-                : <EvolutionChart consents={CONSENTS} selection={selection} months={range.months} labels={MONTH_LABELS} />}
-            </SectionCard>
-
-            {/* DS KPI Card Type=Donut — the breakdown into categories. */}
-            <KpiCard
-              type="donut"
-              loading={loading}
-              label="Channel breakdown"
-              total={fmtNum(activeOptIns)}
-              totalLabel="opt-ins"
-              segments={channelTotals.map(({ ch, value }) => ({
-                label: ch, value, color: CHANNEL_COLORS[ch],
-                display: `${fmtNum(value)} · ${Math.round((value / Math.max(1, activeOptIns)) * 100)}%`,
-              }))}
-              note="Share of active opt-ins per channel"
-            />
-          </div>
+          {/* Evolution — full width (the channel breakdown is hidden for now) */}
+          <SectionCard
+            title="Consents evolution"
+            sub="Monthly opted-in contacts, compared over time"
+            right={(
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <ConsentsFilter consents={consents} selection={selection} onToggle={toggleConsent} />
+                <Select width={160} value={rangeId} onChange={setRangeId}
+                        options={DATE_RANGES.map((r) => ({ value: r.id, label: r.label }))} />
+              </div>
+            )}
+          >
+            {loading
+              ? <Skeleton width="100%" height={300} radius={8} />
+              : <EvolutionChart consents={consents} selection={selection} months={range.months} labels={MONTH_LABELS} />}
+          </SectionCard>
 
           {/* Consents list — one DS Table (toolbar · rows · pagination) */}
           <Table
-            columns={CONSENT_COLUMNS}
-            rows={loading ? SKELETON_ROWS : filtered}
+            columns={resolveColumns(columnConfig)}
+            rows={loading ? SKELETON_ROWS : pageItems}
             rowId={(c) => c.id}
             cell={loading ? skeletonCell : consentCell}
-            onRowClick={loading ? undefined : (c) => setOpenConsent(c)}
-            rowStyle={(c) => (c.status === 'deactivated' ? { opacity: 0.6 } : undefined)}
+            onRowClick={loading ? undefined : (c) => setRecordId(c.id)}
+            sortKey={sortKey} sortDir={sortDir} onSort={loading ? undefined : toggleSort}
             selectable={!loading}
             selected={checked}
             onSelectedChange={setChecked}
             actions={loading ? undefined : (c) => (
               <ActionMenu items={[
-                { label: 'View details', icon: <Ico.Eye s={16} c={DS.actionPrimary} />, onClick: () => setOpenConsent(c) },
+                { label: 'Open', icon: <Ico.Eye s={16} c={DS.actionPrimary} />, onClick: () => setRecordId(c.id) },
                 { label: 'Edit', icon: <Ico.Edit s={16} c={DS.textSecondary} />, onClick: () => openEdit(c) },
                 { label: 'Export this consent', icon: <Ico.Download s={16} c={DS.textSecondary} />, onClick: () => showToast(`“${c.name}” exported (demo).`) },
               ]} />
             )}
             toolbar={toolbar}
-            page={0} pages={1} setPage={() => {}} total={loading ? null : filtered.length} pageSize={filtered.length || 1}
+            page={pageSafe} pages={pages} setPage={setPage} total={loading ? null : sorted.length} pageSize={PAGE_SIZE}
             emptyState={<EmptyState icon={<Ico.Search s={24} />} title="No results" sub={`No consent matches “${query}”.`} />}
           />
         </div>
       )}
 
-      {/* ── Detail drawer ───────────────────────────────────────────── */}
-      <Modal open={!!openConsent} onClose={() => setOpenConsent(null)}
-             variant="panel" width={540} title={openConsent?.name || ''}
-             footer={openConsent ? (
-               <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
-                 <Btn type="Secondary" size="Medium" iconLeft={<Ico.EditSquare s={16} />} onClick={() => openEdit(openConsent)}>Edit</Btn>
-                 <Btn type="Primary" size="Medium" onClick={() => setOpenConsent(null)}>Close</Btn>
-               </div>
-             ) : null}>
-        {openConsent && <DetailDrawer consent={openConsent} onExport={() => showToast(`“${openConsent.name}” exported (demo).`)} />}
-      </Modal>
+      </>
+      )}
 
       {/* ── Create / edit drawer (+ unsaved guard) ──────────────────── */}
       <CreateDrawer open={createOpen} editing={editingConsent}
@@ -438,10 +442,11 @@ function ConsentsFilter({ consents, selection, onToggle }) {
               const on = selection.includes(c.id);
               const lock = !on && atCap;
               return (
-                <div key={c.id} title={lock ? `Remove one to add another (max ${MAX_SERIES})` : undefined}
-                     style={{ opacity: lock ? 0.45 : 1, pointerEvents: lock ? 'none' : 'auto' }}>
+                <div key={c.id}>
                   <MenuItem
-                    selected={on}
+                    checked={on}
+                    disabled={lock}
+                    title={lock ? `Remove one to add another (max ${MAX_SERIES})` : undefined}
                     onClick={() => onToggle(c.id)}
                     label={(
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
@@ -574,8 +579,7 @@ function EvolutionChart({ consents, selection, months, labels }) {
                       background: DS.surfaceCanvas, border: `1px solid ${DS.borderSection}`,
                       borderRadius: DS.radiusLg, boxShadow: DS.shadowMd,
                       padding: 12, minWidth: 224, pointerEvents: 'none', zIndex: 5 }}>
-          <div style={{ ...TY.labelMd, color: DS.textMuted, marginBottom: 8,
-                        textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <div style={{ ...TY.labelMd, color: DS.textSecondary, marginBottom: 8 }}>
             {shownLabels[hoverIdx]}
           </div>
           {selected.map((s) => (
@@ -592,84 +596,55 @@ function EvolutionChart({ consents, selection, months, labels }) {
   );
 }
 
-// ── Channel palette — one brand hue per channel ─────────────────────
-// CHANNEL_COLORS: pale brand hues for large solid fills (donut arcs, legend swatches).
-const CHANNEL_COLORS = { Email: DS.brandViolet, SMS: DS.brandMagenta, WhatsApp: DS.brandMint, Push: DS.brandYellow };
-// CHANNEL_INK: darkened variants for small 14px icons that need contrast on white.
-const CHANNEL_INK = { Email: DS.brandViolet, SMS: DS.brandMagenta, WhatsApp: DS.brandMintInk, Push: DS.brandYellowInk };
-
-
-// =====================================================================
-//  Sparkline  (reused pattern from ConsentsPage.jsx)
-// =====================================================================
-function Sparkline({ data, color }) {
-  const W = 120, H = 36;
-  const nonNull = data.filter((v) => v != null);
-  if (!nonNull.length || nonNull.every((v) => v === 0)) {
-    return (
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H}>
-        <line x1="0" x2={W} y1={H - 2} y2={H - 2} stroke={DS.borderDefault} strokeWidth="1.5" strokeDasharray="3 3" />
-      </svg>
-    );
-  }
-  const min = Math.min(...nonNull), max = Math.max(...nonNull);
-  const rng = Math.max(1, max - min);
-  const step = data.length > 1 ? W / (data.length - 1) : W;
-  let d = '';
-  data.forEach((v, i) => {
-    if (v == null) return;
-    const x = i * step;
-    const y = H - 2 - ((v - min) / rng) * (H - 6);
-    d += (d ? ' L' : 'M') + ` ${x.toFixed(1)} ${y.toFixed(1)}`;
-  });
-  const lastX = (data.length - 1) * step;
-  const areaD = d ? `${d} L ${lastX} ${H} L 0 ${H} Z` : '';
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none">
-      <path d={areaD} fill={color} opacity="0.12" />
-      <path d={d} fill="none" stroke={color} strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-// =====================================================================
-//  Consents list — shared BannerTable (same table component as Lists)
-
 // =====================================================================
 //  Consents list — DS Table columns + cells
 // =====================================================================
 const CONSENT_COLUMNS = [
-  // Name over purpose, in the DS two-line cell. Capped like the Lists name
-  // column so it doesn't swallow every spare pixel.
-  { key: 'name',     label: 'Consent',     type: 'titleDescription', width: 340 },
+  // Plain name, as on Lists — the purpose lives on the record. Capped so it
+  // doesn't swallow every spare pixel.
+  { key: 'name',     label: 'Consent',     width: 340, locked: true },
   { key: 'channel',  label: 'Channel' },
   { key: 'optIn',    label: 'Opt-in' },
-  { key: 'status',   label: 'Status' },
+  { key: 'status',   label: 'Status',      type: 'status' },
   { key: 'created',  label: 'Creation date' },
   // Count over its trend, right-aligned — same cell as the Lists contacts.
   { key: 'contacts', label: 'Contacts',    type: 'titleDescription', width: 150, align: 'right' },
-  { key: 'trend',    label: '12-mo trend', width: 140 },
+  { key: 'createdBy', label: 'Created by' },
+  { key: 'optInRate', label: 'Opt-in rate', type: 'number' },
+  { key: 'optOutRate', label: 'Opt-out rate', type: 'number' },
 ];
+
+const PAGE_SIZE = 10;
+const sortVal = (c, key) => {
+  if (key === 'contacts')   return c.contacts;
+  if (key === 'optInRate')  return c.optInRate;
+  if (key === 'optOutRate') return c.optOutRate;
+  if (key === 'created')    return c.createdAt;
+  if (key === 'createdBy')  return c.createdBy.toLowerCase();
+  return (c[key] ?? '').toString().toLowerCase();
+};
+
+/* Manage columns — the shared ColumnCustomizer in the Table toolbar slot.
+   Consent stays locked; the extra columns start hidden. */
+const DEFAULT_HIDDEN = ['createdBy', 'optInRate', 'optOutRate'];
+const DEFAULT_COLUMN_CONFIG = CONSENT_COLUMNS.map((c) => ({ key: c.key, visible: !DEFAULT_HIDDEN.includes(c.key) }));
+const resolveColumns = (config) => config
+  .filter((c) => c.visible)
+  .map((c) => CONSENT_COLUMNS.find((a) => a.key === c.key))
+  .filter(Boolean);
 
 const clip = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
 function consentCell(c, key) {
-  const ChIcon = CHANNEL_ICON[c.channel] || Ico.Mail;
   switch (key) {
     case 'name':
-      return { title: c.name, description: c.purpose };
+      return <span style={clip}>{c.name}</span>;
     case 'channel':
-      return (
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, ...clip }}>
-          <ChIcon s={16} c={CHANNEL_INK[c.channel] || DS.textSecondary} />{c.channel}
-        </span>
-      );
+      return c.channel;
     case 'optIn':
       return <Badge tone="neutral">{c.optIn === 'double' ? 'Double' : 'Single'}</Badge>;
     case 'status':
-      return c.status === 'deactivated'
-        ? <StatusBadge status="inactive">Deactivated</StatusBadge>
-        : <StatusBadge status="success">Active</StatusBadge>;
+      return CONSENT_STATUS[c.status] ?? CONSENT_STATUS.active;
     case 'created':
       return fmtDate(c.createdAt);
     case 'contacts': {
@@ -679,8 +654,12 @@ function consentCell(c, key) {
         description: <span style={{ color: t.color }}>{t.label} over 12 months</span>,
       };
     }
-    case 'trend':
-      return <div style={{ width: '100%' }}><Sparkline data={c.series} color={CONSENT_COLORS[c.id] || DS.actionPrimary} /></div>;
+    case 'createdBy':
+      return c.createdBy;
+    case 'optInRate':
+      return `${c.optInRate}%`;
+    case 'optOutRate':
+      return `${c.optOutRate}%`;
     default:
       return null;
   }
@@ -689,13 +668,15 @@ function consentCell(c, key) {
 /* Loading keeps the table shell — toolbar, headers stay put while rows fill in. */
 const SKELETON_ROWS = [0, 1, 2, 3, 4].map((i) => ({ id: `skel-${i}` }));
 const skeletonCell = (_row, key) => {
-  if (key === 'name')     return { title: <Skeleton width={180} height={12} />, description: <Skeleton width={240} height={9} /> };
+  if (key === 'name')     return <Skeleton width={180} height={12} />;
   if (key === 'contacts') return { title: <Skeleton width={54} height={12} />, description: <Skeleton width={90} height={9} /> };
   return <Skeleton width={80} height={12} />;
 };
 
 // =====================================================================
-//  Detail drawer body
+//  Full-page Consent record — the List record pattern: back link, DS
+//  PageHeader (record type) with Options · View contacts · Edit consent,
+//  a KpiCard strip, then two tabs: Information (default) and Activity log.
 // =====================================================================
 const EVENT_META = {
   created:     { color: DS.feedbackSuccess, label: 'Created' },
@@ -704,79 +685,143 @@ const EVENT_META = {
   reactivated: { color: DS.feedbackWarning, label: 'Reactivated' },
 };
 
+const CONSENT_STATUS = {
+  active:      { label: 'Active',      tone: DS.feedbackSuccess },
+  deactivated: { label: 'Deactivated', tone: DS.textSecondary },
+};
+
 /* Label above value — the one field format of the prototypes. */
 function InfoItem({ label, children }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
       <span style={{ ...TY.labelMd, color: DS.textSecondary, fontFamily: DS.ff }}>{label}</span>
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, ...TY.bodyMd, color: DS.textStrong, fontFamily: DS.ff }}>{children}</span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', ...TY.bodyMd, color: DS.textStrong, fontFamily: DS.ff }}>{children}</span>
     </div>
   );
 }
 
-function DetailDrawer({ consent, onExport }) {
-  const t = trendMeta(consent.netTrend);
-  const ChIcon = CHANNEL_ICON[consent.channel] || Ico.Mail;
+const RECORD_TABS = [
+  { value: 'information', label: 'Information' },
+  { value: 'log',         label: 'Activity log' },
+];
+
+function ConsentRecordPage({ consent: c, onBack, onEdit, onToggleStatus, onToast }) {
+  const [tab, setTab] = React.useState('information');
+  const status = CONSENT_STATUS[c.status] || CONSENT_STATUS.active;
+  const known = c.series.filter((v) => v != null);
+  const netChange = known.length ? known[known.length - 1] - known[0] : 0;
+  const deltaLabel = `${netChange >= 0 ? '+' : '−'}${fmtNum(Math.abs(netChange))} over 12 months`;
+  const lastUpdate = c.log.find((ev) => ev.event !== 'created')?.date ?? c.createdAt;
+
   return (
-    <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <DrawerSection title="Information" />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <InfoItem label="Channel"><ChIcon s={16} c={CHANNEL_INK[consent.channel] || DS.textSecondary} />{consent.channel}</InfoItem>
-        <InfoItem label="Opt-in type">{consent.optIn === 'double' ? 'Double opt-in' : 'Single opt-in'}</InfoItem>
-        <InfoItem label="Status">
-          {consent.status === 'deactivated'
-            ? <StatusBadge status="inactive">Deactivated</StatusBadge>
-            : <StatusBadge status="success">Active</StatusBadge>}
-        </InfoItem>
-        <InfoItem label="Created">{fmtDate(consent.createdAt)} · {consent.createdBy}</InfoItem>
-      </div>
-      <InfoItem label="Purpose">{consent.purpose}</InfoItem>
+    <div style={{ fontFamily: DS.ff, display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+        <Btn type="Tertiary" size="Small" iconLeft={<Ico.ArrowBack s={16} c={DS.actionPrimary} />} onClick={onBack}>Back to consents</Btn>
 
-      <DrawerSection title="Performance" />
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <InfoItem label="Contacts"><span style={{ ...TY.titleMd }}>{fmtNum(consent.contacts)}</span></InfoItem>
-        <InfoItem label="Net opt-in trend"><span style={{ ...TY.titleMd, color: t.color }}>{t.label}</span></InfoItem>
-        <InfoItem label="Opt-in rate"><span style={{ ...TY.titleMd }}>{consent.optInRate}%</span></InfoItem>
-        <InfoItem label="Opt-out rate"><span style={{ ...TY.titleMd }}>{consent.optOutRate}%</span></InfoItem>
-      </div>
-      <div style={{ ...shell, boxShadow: 'none', padding: 12 }}>
-        <EvolutionChart consents={[consent]} selection={[consent.id]} months={12} labels={MONTH_LABELS} />
-      </div>
-
-      <DrawerSection title="Activity log" />
-      {consent.log.length === 0 ? (
-        <span style={{ ...TY.bodyMd, color: DS.textMuted, fontFamily: DS.ff }}>No activity recorded yet.</span>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {consent.log.map((ev, i) => {
-            const m = EVENT_META[ev.event] || EVENT_META.updated;
-            const last = i === consent.log.length - 1;
-            return (
-              <div key={i} style={{ display: 'flex', gap: 12 }}>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
-                  <span style={{ width: 10, height: 10, borderRadius: '50%', background: m.color, marginTop: 5 }} />
-                  {!last && <span style={{ flex: 1, width: 2, background: DS.borderSection, margin: '2px 0' }} />}
-                </div>
-                <div style={{ paddingBottom: last ? 0 : 16, display: 'flex', flexDirection: 'column', gap: 2, fontFamily: DS.ff }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ ...TY.bodyMdBold, color: m.color }}>{m.label}</span>
-                    <span style={{ ...TY.labelMd, fontWeight: 400, color: DS.textMuted }}>{ev.date}</span>
-                  </div>
-                  <span style={{ ...TY.bodySm, color: DS.textDefault }}>{ev.note}</span>
-                  <span style={{ ...TY.labelMd, fontWeight: 400, color: DS.textSecondary, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Ico.User s={12} c={DS.textSecondary} />{ev.author}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+        <div style={{ alignSelf: 'stretch' }}>
+          <PageHeader
+            type="contact"
+            title={c.name}
+            leading={(
+              <span style={{ width: 64, height: 64, borderRadius: DS.radiusXl, background: DS.surfaceCanvas, border: `1px solid ${DS.borderSection}`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Ico.Scan s={28} c={DS.actionPrimary} />
+              </span>
+            )}
+            status={status.label}
+            statusTone={status.tone}
+            details={[
+              c.channel,
+              c.optIn === 'double' ? 'Double opt-in' : 'Single opt-in',
+              `${fmtNum(c.contacts)} opted-in contacts`,
+              `Created by ${c.createdBy} on ${fmtDate(c.createdAt)}`,
+            ]}
+            actions={(
+              <>
+                <ActionMenu
+                  label="Options"
+                  size="Md"
+                  items={[
+                    { label: 'Export', icon: <Ico.Download s={16} c={DS.textSecondary} />, onClick: () => onToast(`“${c.name}” exported (demo).`) },
+                    c.status === 'active'
+                      ? { label: 'Deactivate', icon: <Ico.Trash s={16} c={DS.actionDanger} />, onClick: () => onToggleStatus(c), danger: true }
+                      : { label: 'Reactivate', icon: <Ico.TrendUp s={16} c={DS.textSecondary} />, onClick: () => onToggleStatus(c) },
+                  ]}
+                />
+                <Btn type="Secondary" onClick={() => onToast('Opens Contacts filtered on this consent (demo).')}>View contacts</Btn>
+                <Btn type="Primary" onClick={() => onEdit(c)}>Edit consent</Btn>
+              </>
+            )}
+          />
         </div>
-      )}
+      </div>
 
-      <div style={{ display: 'flex' }}>
-        <Btn type="Secondary" size="Medium" iconLeft={<Ico.Download s={16} />} onClick={onExport}>
-          Export this consent (CSV / PDF)
-        </Btn>
+      {/* KPI strip — DS KpiCard Type=Stat */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+        <KpiCard label="Opted-in contacts" value={fmtNum(c.contacts)} delta={deltaLabel}
+                 trend={netChange > 0 ? 'up' : netChange < 0 ? 'down' : 'flat'} />
+        <KpiCard label="Opt-in rate" value={`${c.optInRate}%`} sub="Contacts who accepted when asked" />
+        <KpiCard label="Opt-out rate" value={`${c.optOutRate}%`} sub="Contacts who withdrew over 12 months" />
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <Tabs divider value={tab} onChange={setTab} tabs={RECORD_TABS} />
+
+        {tab === 'information' && (
+        <SectionCard title="Information">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '20px 24px' }}>
+            <InfoItem label="Channel">{c.channel}</InfoItem>
+            <InfoItem label="Opt-in type">{c.optIn === 'double' ? 'Double opt-in' : 'Single opt-in'}</InfoItem>
+            <InfoItem label="Status">
+              {c.status === 'deactivated'
+                ? <StatusBadge status="inactive">Deactivated</StatusBadge>
+                : <StatusBadge status="success">Active</StatusBadge>}
+            </InfoItem>
+            <InfoItem label="Created by">{c.createdBy}</InfoItem>
+            <InfoItem label="Created on">{fmtDate(c.createdAt)}</InfoItem>
+            <InfoItem label="Last updated">{fmtDate(lastUpdate)}</InfoItem>
+          </div>
+          <div style={{ borderTop: `1px solid ${DS.borderDivider}`, paddingTop: 16 }}>
+            <InfoItem label="Purpose">
+              <span style={{ whiteSpace: 'pre-wrap', color: c.purpose ? DS.textStrong : DS.textSecondary }}>
+                {c.purpose || 'No purpose provided.'}
+              </span>
+            </InfoItem>
+          </div>
+        </SectionCard>
+        )}
+
+        {tab === 'log' && (
+        <SectionCard title="Activity log" sub="Every change made to this consent">
+          {c.log.length === 0 ? (
+            <EmptyState icon={<Ico.Edit s={22} />} title="No activity yet" sub="Changes to this consent will appear here." />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {c.log.map((ev, i) => {
+                const m = EVENT_META[ev.event] || EVENT_META.updated;
+                const last = i === c.log.length - 1;
+                return (
+                  <div key={i} style={{ display: 'flex', gap: 12 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+                      <span style={{ width: 10, height: 10, borderRadius: '50%', background: m.color, marginTop: 5 }} />
+                      {!last && <span style={{ flex: 1, width: 2, background: DS.borderSection, margin: '2px 0' }} />}
+                    </div>
+                    <div style={{ paddingBottom: last ? 0 : 16, display: 'flex', flexDirection: 'column', gap: 2, fontFamily: DS.ff }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ ...TY.bodyMdBold, color: DS.textStrong }}>{m.label}</span>
+                        <span style={{ ...TY.labelMd, fontWeight: 400, color: DS.textSecondary }}>{fmtDate(ev.date)} · {ev.date.slice(11)}</span>
+                      </div>
+                      <span style={{ ...TY.bodySm, color: DS.textDefault }}>{ev.note}</span>
+                      <span style={{ ...TY.labelMd, fontWeight: 400, color: DS.textSecondary, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <Ico.User s={12} c={DS.textSecondary} />{ev.author}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </SectionCard>
+        )}
       </div>
     </div>
   );

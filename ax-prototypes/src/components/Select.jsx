@@ -11,13 +11,7 @@
  *   The disabled state inverts the usual relationship — the fill gets DARKER
  *   while the border gets LIGHTER.
  *
- * Panel — Figma Molecules/MenuItem 554:2854 + MenuSection 558:2957:
- *   MenuItem   240 × 40 · px 12 py 10 · radius 4 · Body/Medium/Regular
- *     Default   no fill              · text text/default
- *     Hover     surface/subtle       · text text/default
- *     Selected  brand/primary-subtle · text brand/on-surface
- *   MenuSection (HasLabel=true)  pt 8 px 12 · Label/Medium in text/secondary
- *     + a 1px border/divider rule beneath
+ * Panel — the shared DS MenuItem (Kind=Text) + MenuSection, see MenuItem.jsx.
  *
  * Per the Principles page, Select is for "a choice from a CLOSED LIST of
  * predefined values". A list of *commands* is a menu — use MenuItem/ActionMenu,
@@ -53,55 +47,9 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { DS, TY } from '../utils/designSystem';
 import Ico from '../utils/icons';
-import { Badge } from './Tag';
+import { MenuItem, MenuSection } from './MenuItem';
 import { panelShell, PANEL_MAX_H } from './menuPanel';
 
-
-export function MenuItem({ label, meta, selected, onClick }) {
-  const [hover, setHover] = React.useState(false);
-  const bg = selected ? DS.brandPrimarySubtle : hover ? DS.surfaceSubtle : 'transparent';
-  return (
-    <div
-      onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        gap: 8, height: 40, padding: '10px 12px', boxSizing: 'border-box',
-        borderRadius: DS.radiusLg, background: bg, cursor: 'pointer',
-        ...TY.bodyMd, fontFamily: DS.ff,
-        color: selected ? DS.brandOnSurface : DS.textDefault,
-        transition: `background ${DS.durFast} ${DS.ease}`,
-      }}
-    >
-      <span style={{ flex: '1 0 0', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        {label}
-      </span>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-        {meta != null && (
-          // The Badge atom in its neutral tone, so a dropdown annotation and a
-          // badge elsewhere in the app are the same object.
-          <Badge tone="neutral">{meta}</Badge>
-        )}
-        {selected && <Ico.Check s={16} c={DS.brandOnSurface} />}
-      </span>
-    </div>
-  );
-}
-
-// Molecules/MenuSection (558:2960). `HasLabel=false` — no title, just the rule —
-// is the DS's own way to split a menu, which is what sets a footer action apart
-// from the values above it.
-export function MenuSection({ label }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 12px 0', boxSizing: 'border-box' }}>
-      {label != null && (typeof label === 'string'
-        ? <span style={{ ...TY.labelMd, fontFamily: DS.ff, color: DS.textSecondary }}>{label}</span>
-        : label)}
-      <div style={{ height: 1, background: DS.borderDivider }} />
-    </div>
-  );
-}
 
 /* Footer action — a MenuItem Kind=WithIcon under a label-less MenuSection.
    It is an ACTION, not a value: it carries the brand colour, never a check, and
@@ -119,7 +67,7 @@ export function FooterAction({ label, icon, onClick }) {
       style={{
         display: 'flex', alignItems: 'center', gap: 8,
         height: 40, padding: '10px 12px', boxSizing: 'border-box',
-        borderRadius: DS.radiusLg, cursor: 'pointer',
+        borderRadius: DS.radiusMd, cursor: 'pointer',
         background: hover ? DS.surfaceSubtle : 'transparent',
         ...TY.labelLg, fontFamily: DS.ff, color: DS.actionPrimary,
         transition: `background ${DS.durFast} ${DS.ease}`,

@@ -10,7 +10,7 @@
  * The star on each row pins the tool to the admin sidebar (see ./favorites),
  * which lists only the console and the favourites instead of every tool.
  *
- * Only Entity merge has a page — it opens it; the others say "coming soon" in a
+ * Only Entity merge and Segmentation use cases have a page — they open it; the others say "coming soon" in a
  * toast. Translation manager is unavailable: greyed, and cannot be pinned.
  */
 import { useState } from 'react';

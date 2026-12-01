@@ -5,9 +5,11 @@
  * search, quick-action icons and the user avatar. It sits on the page
  * background (bgPage) — no white card.
  */
-import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { DS } from '../utils/designSystem';
+import Ico from '../utils/icons';
+import { MenuItem, MenuSection } from './MenuItem';
 import { HeaderSearch } from './Field';
 import faviconLogo from '../assets/logo_2026_favicon.svg';
 
@@ -28,16 +30,24 @@ const LABELS = {
   academy: 'Academy',
   support: 'Support',
   admin: 'Admin console',
+  'arenapulse-studio': 'ArenaPulse studio',
+  // Hand-over batch — one name per page: sidebar = breadcrumb = page title.
+  'use-cases': 'Segmentation use cases',
+  b2c: 'B2C Admin',
+  'contact-fields': 'Contact fields',
+  new: 'New',
+  edit: 'Edit',
 };
 
 const labelFor = (seg) =>
   LABELS[seg] ?? seg.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
+// DS icon library (46:102) · fi-br-home (515:9387). The chevron, bell and
+// sliders below are already its angle-small-right, bell and settings-sliders.
 const IconHome = ({ c }) => (
   <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
-    <path d="M3 9l7-6 7 6M5 8v8a1 1 0 001 1h3v-5h2v5h3a1 1 0 001-1V8"
-      stroke={c} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M19.1458 7.24494L13.2408 1.33995C11.4496 -0.44665 8.55039 -0.44665 6.75918 1.33995L0.854189 7.24494C0.30544 7.79076 -0.00213725 8.53341 1.11799e-05 9.30743V17.9557C0.00184711 19.0846 0.917002 19.999 2.04587 19.9999H17.9542C19.083 19.999 19.9981 19.0846 20 17.9557V9.30743C20.0022 8.53341 19.6946 7.79076 19.1458 7.24494ZM17.5 17.4999H13.3333V14.8482C13.3333 13.0911 11.9089 11.6666 10.1517 11.6666H9.84835C8.09117 11.6666 6.66668 13.0911 6.66668 14.8482V17.4999H2.50001V9.30743C2.50028 9.19693 2.54395 9.09099 2.62169 9.01243L8.52668 3.10745C9.34015 2.29374 10.6592 2.29358 11.473 3.10705C11.4731 3.10717 11.4732 3.10733 11.4733 3.10745L17.3783 9.01243C17.456 9.09099 17.4997 9.19693 17.5 9.30743V17.4999H17.5Z" fill={c} />
   </svg>
 );
 const IconChevron = ({ c }) => (
@@ -135,6 +145,65 @@ function Breadcrumb({ admin }) {
   );
 }
 
+// ── Account menu (avatar, top right) ────────────────────────────────────────
+// Shared DS MenuItem (Kind=WithIcon) rows and a label-less MenuSection.
+function AccountMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const f = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', f);
+    return () => document.removeEventListener('mousedown', f);
+  }, []);
+  const go = (to) => { setOpen(false); navigate(to); };
+
+  return (
+    <div ref={ref} style={{ position: 'relative', marginLeft: 4 }}>
+      {/* Avatar — 2026 brand favicon logo with initials overlaid */}
+      <button type="button" aria-label="Account" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        style={{
+          position: 'relative', display: 'block', padding: 0, border: 'none', background: 'none',
+          width: 40, height: 40, borderRadius: '50%', flexShrink: 0, cursor: 'pointer',
+          boxShadow: open ? `0 0 0 3px ${DS.brandPrimarySubtle}, 0 1px 3px rgba(20,30,60,0.25)` : '0 1px 3px rgba(20,30,60,0.25)',
+        }}>
+        <img
+          src={faviconLogo}
+          alt=""
+          style={{
+            width: '100%', height: '100%', borderRadius: '50%',
+            objectFit: 'cover', display: 'block',
+          }}
+        />
+        <span style={{
+          position: 'absolute', inset: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: DS.white, fontSize: 13, fontWeight: 700, letterSpacing: '0.3px',
+          textShadow: '0 1px 2px rgba(20,30,60,0.45)',
+          pointerEvents: 'none',
+        }}>
+          MB
+        </span>
+      </button>
+
+      {open && (
+        <div style={{
+          position: 'absolute', top: 'calc(100% + 8px)', right: 0, zIndex: 40, width: 240,
+          background: DS.surfaceCanvas, border: `1px solid ${DS.borderSection}`,
+          borderRadius: DS.radiusLg, boxShadow: DS.shadowMd, padding: 6,
+          display: 'flex', flexDirection: 'column', gap: 2,
+        }}>
+          <MenuItem icon={<Ico.Sparkle />} label="ArenaPulse studio"
+            selected={pathname === '/arenapulse-studio'} onClick={() => go('/arenapulse-studio')} />
+          <MenuSection />
+          <MenuItem icon={<Ico.Logout />} label="Log out" onClick={() => setOpen(false)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 /* Admin only: the tenant being worked on, top right — it used to sit in the
    sidebar footer. Same identity tile as the client card. */
@@ -188,31 +257,7 @@ export default function TopHeader({ admin = false }) {
         <IconBtn title="Notifications"><IconBell c={ACCENT} /></IconBtn>
         <IconBtn title="Preferences"><IconSliders c={ACCENT} /></IconBtn>
 
-        {/* Avatar — 2026 brand favicon logo with initials overlaid */}
-        <div style={{
-          position: 'relative',
-          width: 40, height: 40, borderRadius: '50%', flexShrink: 0, marginLeft: 4,
-          cursor: 'pointer',
-          boxShadow: '0 1px 3px rgba(20,30,60,0.25)',
-        }}>
-          <img
-            src={faviconLogo}
-            alt="Account"
-            style={{
-              width: '100%', height: '100%', borderRadius: '50%',
-              objectFit: 'cover', display: 'block',
-            }}
-          />
-          <span style={{
-            position: 'absolute', inset: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: DS.white, fontSize: 13, fontWeight: 700, letterSpacing: '0.3px',
-            textShadow: '0 1px 2px rgba(20,30,60,0.45)',
-            pointerEvents: 'none',
-          }}>
-            MB
-          </span>
-        </div>
+        <AccountMenu />
       </div>
       )}
     </header>

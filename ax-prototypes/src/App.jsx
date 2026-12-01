@@ -22,6 +22,11 @@ import InsightCards from './features/InsightCards/InsightCards'
 import InsightsAll from './features/InsightCards/all/InsightsAll'
 import AdminHome from './features/Admin/AdminHome'
 import Overview from './features/Overview/Overview'
+import UseCasesAdmin from './features/Admin/UseCasesAdmin'
+import ContactFields from './features/Admin/ContactFields'
+import UseCaseEditor from './features/Admin/UseCaseEditor'
+import ArenaPulseStudio from './features/ArenaPulse/ArenaPulseStudio'
+import ConnectImport from './features/Connect/ConnectImport'
 
 function App() {
 
@@ -30,8 +35,6 @@ function App() {
     return (
         <BrowserRouter>
             <Routes>
-                {/* Login renders outside the app shell (no sidebar / top header) */}
-                <Route path="/login" element={<Login />} />
                 {/* <Route path="/" element={<AppLayout />}> */}
                 <Route path="/" element={<AppLayoutSidebar />}>
                     <Route index element={<Navigate to="/home" replace />} />
@@ -61,16 +64,6 @@ function App() {
                     <Route path="/insights" element={<InsightCards />} />
                     <Route path="/insights/all-batches" element={<InsightsAll />} />
                     <Route path="/arenapulse-studio" element={<ArenaPulseStudio />} />
-                    <Route path="/sales-dashboard" element={<SalesDashboard />} />
-                    <Route path="/prospection-agenda" element={<ProspectionAgenda />} />
-                    <Route path="/email-connection" element={<EmailConnection />} />
-                    <Route path="/inventory" element={<Inventory />} />
-                    <Route path="/quotes" element={<Quotes />} />
-                    <Route path="/patron-prospection" element={<MecenatProspection />} />
-                    <Route path="/trombinoscope" element={<Trombinoscope />} />
-                    <Route path="/free-events" element={<FreeEvents />} />
-                    <Route path="/structure-duplicates" element={<DedupStructures />} />
-                    <Route path="/relations" element={<Relations />} />
                 </Route>
             </Routes>
         </BrowserRouter>

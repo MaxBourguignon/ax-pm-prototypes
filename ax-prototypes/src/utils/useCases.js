@@ -106,31 +106,25 @@ const USE_CASES = {
         ] },
   ],
 
-  /* E-commerce — anchor by order or by order line (product), then refine. */
+  /* E-commerce — anchor on the product, then refine. */
   order: [
+      { id: "ecom_buyers",
+        label: "E-commerce buyers",
+        filters: [
+            { objId: "order", fieldId: "productCount", op: "gte", val: "1", isAnchor: true, anchorPolarity: "positive", anchorLevel: "product" },
+        ] },
       { id: "ecom_buyers_12m",
         label: "E-commerce buyers in the last 12 months",
         filters: [
-            { objId: "order", fieldId: "purchaseCount", op: "gte",         val: "1",         isAnchor: true, anchorPolarity: "positive", anchorLevel: "purchase" },
+            { objId: "order", fieldId: "productCount",  op: "gte",         val: "1",         isAnchor: true, anchorPolarity: "positive", anchorLevel: "product" },
             { objId: "order", fieldId: "purchaseDate",  op: "last_n_time", val: "12|months", isAnchor: false },
         ] },
-      { id: "ecom_category",
-        label: "Contacts who bought in a product category",
-        hint: "Fill in the category below",
+      { id: "ecom_product",
+        label: "E-commerce buyers of a specific product",
+        hint: "Fill in the product below",
         filters: [
-            { objId: "order", fieldId: "productCount",    op: "gte", val: "1", isAnchor: true, anchorPolarity: "positive", anchorLevel: "product" },
-            { objId: "order", fieldId: "productCategory", op: "is",  val: [],  isAnchor: false },
-        ] },
-      { id: "ecom_gift",
-        label: "Contacts who bought a gift",
-        filters: [
-            { objId: "order", fieldId: "productCount", op: "gte", val: "1",     isAnchor: true, anchorPolarity: "positive", anchorLevel: "product" },
-            { objId: "order", fieldId: "isGift",       op: "is",  val: ["Yes"], isAnchor: false },
-        ] },
-      { id: "ecom_never",
-        label: "Contacts who never ordered online",
-        filters: [
-            { objId: "order", fieldId: "purchaseCount", op: "eq", val: "0", isAnchor: true, anchorPolarity: "negative", anchorLevel: "purchase" },
+            { objId: "order", fieldId: "productCount", op: "gte", val: "1", isAnchor: true, anchorPolarity: "positive", anchorLevel: "product" },
+            { objId: "order", fieldId: "productName",  op: "is",  val: [],  isAnchor: false },
         ] },
   ],
 
@@ -161,74 +155,48 @@ const USE_CASES = {
         ] },
   ],
 
-  /* Registrations — anchor by registration or by activity, then refine. */
+  /* Registrations — one start, "Has registered", then refine. */
   registration: [
-      { id: "reg_activity_type",
-        label: "Contacts registered to a type of activity",
-        hint: "Pick the type below — workshop, guided tour…",
+      { id: "reg_registered",
+        label: "Contacts who registered for a session",
         filters: [
-            { objId: "registration", fieldId: "registrationCount", op: "gte", val: "1",            isAnchor: true, anchorPolarity: "positive", anchorLevel: "registration" },
-            { objId: "registration", fieldId: "activityType",      op: "is",  val: ["Workshop"],   isAnchor: false },
+            { objId: "registration", fieldId: "registrationCount", op: "gte", val: "1", isAnchor: true, anchorPolarity: "positive", anchorLevel: "registration" },
         ] },
-      { id: "reg_upcoming_session",
-        label: "Contacts with a session in the next 7 days",
-        hint: "Good for practical reminders",
+      { id: "reg_specific_session",
+        label: "Contacts who registered for a specific session",
+        hint: "Fill in the activity title below",
         filters: [
-            { objId: "registration", fieldId: "registrationCount", op: "gte",         val: "1",      isAnchor: true, anchorPolarity: "positive", anchorLevel: "registration" },
-            { objId: "registration", fieldId: "sessionDate",       op: "next_n_time", val: "7|days", isAnchor: false },
+            { objId: "registration", fieldId: "registrationCount", op: "gte", val: "1", isAnchor: true, anchorPolarity: "positive", anchorLevel: "registration" },
+            { objId: "registration", fieldId: "activityTitle",     op: "is",  val: [],  isAnchor: false },
         ] },
-      { id: "reg_regulars",
-        label: "Regulars — 3 activities or more this season",
+      { id: "reg_never",
+        label: "Contacts who have never registered",
         filters: [
-            { objId: "registration", fieldId: "activityCount", op: "gte", val: "3",          isAnchor: true, anchorPolarity: "positive", anchorLevel: "activity" },
-            { objId: "registration", fieldId: "season",        op: "is",  val: ["2025-26"], isAnchor: false },
+            { objId: "registration", fieldId: "registrationCount", op: "eq", val: "0", isAnchor: true, anchorPolarity: "negative", anchorLevel: "registration" },
         ] },
   ],
 
-  /* Subscriptions — same shape as Ticketing: an anchor (by subscription or by
-     purchase) plus refinements from the subscription fields. */
+  /* Subscriptions — one start, "Has a subscription", then refine. */
   subscription: [
       { id: "sub_active",
-        label: "Contacts with an active subscription",
+        label: "Active subscribers",
         filters: [
             { objId: "subscription", fieldId: "subscriptionCount",  op: "gte", val: "1",        isAnchor: true, anchorPolarity: "positive", anchorLevel: "subscription" },
             { objId: "subscription", fieldId: "subscriptionStatus", op: "is",  val: ["Active"], isAnchor: false },
         ] },
-      { id: "sub_lapsed_season",
-        label: "Last season's subscribers who have not come back",
-        hint: "Subscribed in 2024-25, no subscription in 2025-26 — win-back",
+      { id: "sub_new_this_year",
+        label: "New subscribers this year",
+        hint: "First membership bought this calendar year",
         filters: [
-            { objId: "subscription", fieldId: "subscriptionCount", op: "gte", val: "1",         isAnchor: true, anchorPolarity: "positive", anchorLevel: "subscription" },
-            { objId: "subscription", fieldId: "season",            op: "is",  val: ["2024-25"], isAnchor: false },
-            { objId: "subscription", fieldId: "renewalStatus",     op: "is",  val: ["Not renewed"], isAnchor: false },
+            { objId: "subscription", fieldId: "subscriptionCount",   op: "gte",   val: "1",          isAnchor: true, anchorPolarity: "positive", anchorLevel: "subscription" },
+            { objId: "subscription", fieldId: "firstMembershipDate", op: "after", val: "2025-12-31", isAnchor: false },
         ] },
-      { id: "sub_ending_soon",
-        label: "Subscriptions ending in the next 30 days",
-        hint: "Good for renewal campaigns",
+      { id: "sub_specific_package",
+        label: "Contacts who bought a specific package",
+        hint: "Fill in the package title below",
         filters: [
-            { objId: "subscription", fieldId: "subscriptionCount",   op: "gte",         val: "1",       isAnchor: true, anchorPolarity: "positive", anchorLevel: "subscription" },
-            { objId: "subscription", fieldId: "subscriptionEndDate", op: "next_n_time", val: "30|days", isAnchor: false },
-        ] },
-      { id: "sub_not_renewed",
-        label: "Subscribers who did not renew",
-        hint: "Ended in the last 3 months and not renewed",
-        filters: [
-            { objId: "subscription", fieldId: "subscriptionCount",   op: "gte",         val: "1",            isAnchor: true, anchorPolarity: "positive", anchorLevel: "subscription" },
-            { objId: "subscription", fieldId: "renewalStatus",       op: "is",          val: ["Not renewed"], isAnchor: false },
-            { objId: "subscription", fieldId: "subscriptionEndDate", op: "last_n_time", val: "3|months",     isAnchor: false },
-        ] },
-      { id: "sub_specific_plan",
-        label: "Contacts who bought a specific plan",
-        hint: "Fill in the plan name below",
-        filters: [
-            { objId: "subscription", fieldId: "purchaseCount",    op: "gte", val: "1", isAnchor: true, anchorPolarity: "positive", anchorLevel: "purchase" },
-            { objId: "subscription", fieldId: "subscriptionPlan", op: "starts_with", val: "", isAnchor: false },
-        ] },
-      { id: "sub_gift",
-        label: "Contacts who received a gift subscription",
-        filters: [
-            { objId: "subscription", fieldId: "subscriptionCount", op: "gte", val: "1",     isAnchor: true, anchorPolarity: "positive", anchorLevel: "subscription" },
-            { objId: "subscription", fieldId: "isGift",            op: "is",  val: ["Yes"], isAnchor: false },
+            { objId: "subscription", fieldId: "subscriptionCount", op: "gte", val: "1", isAnchor: true, anchorPolarity: "positive", anchorLevel: "subscription" },
+            { objId: "subscription", fieldId: "subscriptionTitle", op: "is",  val: [],  isAnchor: false },
         ] },
   ],
 
@@ -277,6 +245,18 @@ const USE_CASES = {
         ] },
   ],
 };
+
+/* Every purchase use case translates with its line status set to Sold — the
+   lines a contact actually paid for — as a filter the user sees and can change.
+   Ticketing keeps its "Ticket status"; the others use their line "Status". */
+const SOLD_STATUS = { ticket: "ticketStatus", order: "lineStatus", registration: "lineStatus", subscription: "lineStatus" };
+Object.entries(SOLD_STATUS).forEach(([objId, fieldId]) => {
+  USE_CASES[objId].forEach((uc) => {
+    const anchor = uc.filters.findIndex((f) => f.isAnchor);
+    if (anchor < 0 || uc.filters[anchor].anchorPolarity !== "positive" || uc.filters.some((f) => f.fieldId === fieldId)) return;
+    uc.filters.splice(anchor + 1, 0, { objId, fieldId, op: "is", val: ["Sold"], isAnchor: false });
+  });
+});
 
 export default USE_CASES;
 

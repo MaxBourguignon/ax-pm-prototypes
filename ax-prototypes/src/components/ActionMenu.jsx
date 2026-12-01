@@ -4,18 +4,11 @@
  * One trigger that opens a dropdown of actions. Closes on outside-click and on
  * selection. Hidden items are dropped; if none remain it renders nothing.
  *
- * The rows are Figma Molecules/MenuItem (554:2953), read from the variant board
- * 1017:20589 with get_design_context 2026-09:
- *   h 40 · padding 10/12 · radius 4 · gap 8 · w 240
- *   Default   no fill · label Body/Medium/Regular (14/20/400) in text/default
- *   Hover     fill surface/subtle
- *   Selected  fill brand/primary-subtle · label brand/on-surface
- *   Disabled  label text/disabled
- *   Kind=WithIcon puts a 16px icon before the label.
- *
- * ⚠ The DS has no DESTRUCTIVE menu item. `danger` is a local extension — the
- *   label takes action/danger and the hover fill feedback/danger-subtle — kept
- *   because Delete needs to not look like Duplicate.
+ * The rows are the shared DS MenuItem (Molecules/MenuItem 554:2953), see
+ * MenuItem.jsx — Kind=WithIcon when an item has an icon, Text otherwise. The
+ * row sets the icon colour per state (text/secondary, brand when selected,
+ * text/disabled), so the colour passed on `icon` is ignored. `danger` is a
+ * local extension (Delete must not look like Duplicate).
  *
  * Trigger: pass `label` for a Secondary button with the ellipsis on its left
  * (the record header's "Options"); omit it for the bare ⋯ icon button used in
@@ -37,44 +30,7 @@ import Ico from '../utils/icons';
 import IconBtn from './Iconbtn';
 import { Btn } from './Btn';
 import Tooltip from './Tooltip';
-
-function MenuItem({ item, onSelect }) {
-  const [hover, setHover] = React.useState(false);
-  const { label, icon, danger, disabled, selected } = item;
-
-  const fill = disabled ? 'transparent'
-    : selected ? DS.brandPrimarySubtle
-    : hover ? (danger ? DS.feedbackDangerSubtle : DS.surfaceSubtle)
-    : 'transparent';
-
-  const color = disabled ? DS.textDisabled
-    : danger ? DS.actionDanger
-    : selected ? DS.brandOnSurface
-    : DS.textDefault;
-
-  return (
-    <div
-      role="button"
-      aria-disabled={disabled || undefined}
-      onClick={disabled ? undefined : onSelect}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{
-        display: 'flex', alignItems: 'center', gap: 8,
-        height: 40, padding: '10px 12px', boxSizing: 'border-box',
-        borderRadius: DS.radiusMd, background: fill,
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        ...TY.bodyMd, fontFamily: DS.ff, color,
-        transition: `background ${DS.durFast} ${DS.ease}`,
-      }}
-    >
-      {icon}
-      <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        {label}
-      </span>
-    </div>
-  );
-}
+import { MenuItem } from './MenuItem';
 
 export function ActionMenu({
   items = [],
@@ -149,8 +105,12 @@ export function ActionMenu({
           {visible.map((it, i) => (
             <MenuItem
               key={i}
-              item={it}
-              onSelect={() => { setOpen(false); it.onClick?.(); }}
+              label={it.label}
+              icon={it.icon}
+              danger={it.danger}
+              disabled={it.disabled}
+              selected={it.selected}
+              onClick={() => { setOpen(false); it.onClick?.(); }}
             />
           ))}
         </div>

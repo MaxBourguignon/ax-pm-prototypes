@@ -15,8 +15,9 @@ export const ADMIN_GROUPS = [
     label: 'Data model & configuration',
     tools: [
       { id: 'b2b', name: 'B2B Admin', Icon: Ico.Organization, desc: 'Configure the tenant’s custom fields on B2B management.' },
-      { id: 'b2c', name: 'B2C Admin', Icon: Ico.Users, desc: 'Configure the custom fields of the new Contacts page.' },
+      { id: 'b2c', name: 'B2C Admin', Icon: Ico.Users, desc: 'Configure the custom fields of the new Contacts page.', link: '/admin/b2c/contact-fields' },
       { id: 'raange', name: 'Raange configuration', Icon: Ico.Globe, desc: 'Settings for the Raange (Québec) tenants.' },
+      { id: 'use-cases', name: 'Segmentation use cases', Icon: Ico.Filter, desc: 'Pre-saved segments offered as examples in the segmentation engine, per market.', link: '/admin/use-cases' },
       { id: 'translations', name: 'Translation manager', Icon: Ico.Responses, desc: 'Edit interface translations — no more filling in spreadsheets.', unavailable: true },
     ],
   },

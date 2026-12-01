@@ -19,18 +19,20 @@
  *   options     [{ value, label }] — may be empty when `creatable`
  *   creatable   boolean — free values allowed (text fields with no fixed list)
  *   placeholder · width · minWidth (panel) · maxChips (default 2)
+ *   trigger     ({ open, toggle, labels }) => node — replaces the box with a
+ *               custom opener (e.g. a text-like one in a table cell), as Select
  */
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { DS, TY } from '../utils/designSystem';
 import Ico from '../utils/icons';
 import { RemovableChip, Badge } from './Tag';
-import { MenuItem, MenuSection } from './Select';
+import { MenuItem, MenuSection } from './MenuItem';
 import { panelShell, PANEL_MAX_H } from './menuPanel';
 
 export function MultiSelect({
   value = [], onChange, options = [], creatable = false,
-  placeholder = 'Choose…', width = 240, minWidth, maxChips = 2,
+  placeholder = 'Choose…', width = 240, minWidth, maxChips = 2, trigger,
 }) {
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState('');
@@ -96,10 +98,10 @@ export function MultiSelect({
         </>
       )}
       {shown.map((o) => (
-        <MenuItem key={o.value} label={o.label} selected={value.includes(o.value)} onClick={() => toggle(o.value)} />
+        <MenuItem key={o.value} label={o.label} checked={value.includes(o.value)} onClick={() => toggle(o.value)} />
       ))}
       {canAdd && (
-        <MenuItem label={`Add “${q}”`} onClick={add} />
+        <MenuItem label={`Add “${q}”`} icon={<Ico.Plus />} onClick={add} />
       )}
       {!creatable && options.length === 0 && (
         <div style={{ padding: 12, textAlign: 'center', ...TY.bodySm, fontFamily: DS.ff, color: DS.textMuted }}>
@@ -108,6 +110,20 @@ export function MultiSelect({
       )}
     </div>
   );
+
+  const portalled = open && pos && createPortal(
+    <div style={{ position: 'absolute', top: pos.top, left: pos.left, zIndex: 9999 }}>{panel}</div>,
+    document.body,
+  );
+
+  if (trigger) {
+    return (
+      <div ref={trigRef} style={{ display: 'flex', maxWidth: '100%' }}>
+        {trigger({ open, toggle: () => setOpen((o) => !o), labels: value.map(labelOf) })}
+        {portalled}
+      </div>
+    );
+  }
 
   return (
     <div style={{ position: 'relative', width, flexShrink: 0 }}>
@@ -142,10 +158,7 @@ export function MultiSelect({
         {open ? <Ico.ArrowUpSmall s={16} c={DS.textSecondary} /> : <Ico.ArrowDownSmall s={16} c={DS.textSecondary} />}
       </div>
 
-      {open && pos && createPortal(
-        <div style={{ position: 'absolute', top: pos.top, left: pos.left, zIndex: 9999 }}>{panel}</div>,
-        document.body,
-      )}
+      {portalled}
     </div>
   );
 }

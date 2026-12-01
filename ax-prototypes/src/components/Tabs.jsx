@@ -19,7 +19,9 @@
  * ⚠ NOT in the DS, flagged rather than silently added:
  *   - hover state (the DS ships Active=True/False only) — inactive labels warm
  *     to text/secondary on hover, nothing else moves
- *   - `divider`, and `width` overriding the fixed 120 for long labels
+ *   - `divider`, and `width` overriding the fixed 120
+ *   - the tab hugs its label (16px each side) instead of the fixed 120; a
+ *     page can still pass `width` as a minimum
  *
  * Usage:
  *   <Tabs value={tab} onChange={setTab} tabs={[
@@ -30,7 +32,7 @@
 import React from 'react';
 import { DS, TY } from '../utils/designSystem';
 
-export function Tab({ label, active = false, onClick, width = 120 }) {
+export function Tab({ label, active = false, onClick, width }) {
   const [hover, setHover] = React.useState(false);
   const color = active ? DS.textStrong : hover ? DS.textSecondary : DS.textMuted;
 
@@ -44,7 +46,8 @@ export function Tab({ label, active = false, onClick, width = 120 }) {
       onMouseLeave={() => setHover(false)}
       style={{
         // Box — identical across variants so switching never shifts the layout.
-        width, height: 48, padding: '14px 16px', boxSizing: 'border-box',
+        // The tab hugs its label, 16px each side; `width` (when given) is a floor.
+        minWidth: width, height: 48, padding: '14px 16px', boxSizing: 'border-box',
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
         background: 'transparent',
         border: 'none',

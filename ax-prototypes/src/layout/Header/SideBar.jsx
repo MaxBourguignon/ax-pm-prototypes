@@ -158,8 +158,6 @@ const NAV_TABS_L1 = [
       { id: "contacts",    label: "Contacts",       link: "/contacts"   },
       { id: "acquisition", label: "Acquisition",    link: "/acquisition"},
       { id: "structures",  label: "Structures",     link: "/structures", disabled: true },
-      { id: "structure-duplicates", label: "Structure duplicates", link: "/structure-duplicates" },
-      { id: "relations",   label: "Record relations", link: "/relations" },
       { id: "lists-v3",    label: "Lists V3",       link: "/lists-v3"   },
       { id: "consents-v3", label: "Consents V3",    link: "/consents-v3"},
       { id: "arenaform",   label: "Arenaform",      link: "/arenaform"  }
@@ -189,32 +187,19 @@ const NAV_TABS_L1 = [
     id: "gestion",
     label: "B2B management",
     Icon: IcoB2B,
-    subitems: [
-      { id: "sales-dashboard",    label: "Sales dashboard",      link: "/sales-dashboard" },
-      { id: "prospection-agenda", label: "Sponsorship prospecting", link: "/prospection-agenda" },
-      { id: "email-connection",   label: "Email connection",     link: "/email-connection" },
-      { id: "inventory",          label: "Inventory",            link: "/inventory" },
-      { id: "quotes",             label: "Quotes",               link: "/quotes" },
-    ],
+    subitems: [],
   },
   {
     id: "patronage",
     label: "Patronage",
     Icon: IcoPatronage,
-    subitems: [
-      { id: "patron-prospection", label: "Prospection to patron", link: "/patron-prospection" },
-      { id: "trombinoscope",      label: "Photo directories",    link: "/trombinoscope" },
-      { id: "free-events",        label: "Free events",          link: "/free-events" },
-    ],
+    subitems: [],
   },
   {
     id: "sso",
     label: "SSO",
     Icon: IcoSSO,
-    subitems: [
-      // Opens outside the app shell (full-screen auth page).
-      { id: "login", label: "Login page", link: "/login" },
-    ],
+    subitems: [],
   },
   {
     id: "loyalty",

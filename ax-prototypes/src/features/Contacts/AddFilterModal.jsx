@@ -119,7 +119,7 @@ export default function AddFilterModal({ open, onClose, onSelect }) {
     const step2Subtitle = () => {
         if (selectedObj === "consumptions") return "Counts orders across all channels — use an activity to filter by specific items";
         if (selectedObj === "ticket")       return "Choose the level: representation, ticket, or purchase";
-        if (selectedObj === "subscription") return "Choose the level: subscription or purchase — you can refine it afterwards";
+        if (selectedObj === "subscription") return "Counts memberships — you can refine it afterwards";
         if (selectedObj === "registration") return "Choose the level: registration or activity — you can refine it afterwards";
         if (selectedObj === "order")        return "Counts individual product lines — use All purchases to filter by number of orders";
         return "The filter will be pre-configured — you can refine it afterwards";

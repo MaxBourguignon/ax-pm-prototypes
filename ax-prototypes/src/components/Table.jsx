@@ -59,6 +59,7 @@ import Ico from '../utils/icons';
 import { Btn } from './Btn';
 import { Badge } from './Tag';
 import { SearchField } from './Field';
+import { Tooltip } from './Tooltip';
 
 /* ⚠ HORIZONTAL GUTTER DEVIATION. The DS pads the toolbar, header cells, data
    cells and pagination bar at 12px/16px. They are all at 12px/24px here, on the
@@ -223,6 +224,13 @@ function HeadCell({ col, sortKey, sortDir, onSort, filters, onFilterChange }) {
         }}>
           {col.label}
         </span>
+        {/* ⚠ NOT in the DS header: `col.info` adds an info icon whose tooltip
+            explains the column. */}
+        {col.info && (
+          <Tooltip label={col.info}>
+            <span style={{ display: 'flex', flexShrink: 0 }} aria-label={col.info}><Ico.Info s={14} c={DS.textMuted} /></span>
+          </Tooltip>
+        )}
         {sortable && (
           /* Text/Number headers use the DS's own simple glyph — `SortIcon`
              (528:110), a single caret. The two-way `sort-vertical-01` chevron
@@ -308,18 +316,22 @@ function CellStatusChip({ label, tone = DS.feedbackSuccess }) {
   );
 }
 
-function CellSwitch({ on = false, onChange }) {
+// `disabled` — a locked switch (shown, not changeable): dimmed, not-allowed.
+function CellSwitch({ on = false, onChange, disabled = false }) {
+  const act = disabled ? undefined : onChange;
   return (
     <span
       role="switch"
       aria-checked={!!on}
-      tabIndex={0}
-      onClick={() => onChange && onChange(!on)}
-      onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onChange && onChange(!on); } }}
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : 0}
+      onClick={() => act && act(!on)}
+      onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); act && act(!on); } }}
       style={{
         position: 'relative', width: 36, height: 20, flexShrink: 0,
         borderRadius: 10, background: on ? DS.actionPrimary : DS.surfaceMuted,
-        cursor: onChange ? 'pointer' : 'default', display: 'inline-block',
+        opacity: disabled ? 0.45 : 1,
+        cursor: disabled ? 'not-allowed' : onChange ? 'pointer' : 'default', display: 'inline-block',
         transition: `background ${DS.durFast} ${DS.ease}`,
       }}
     >
@@ -333,13 +345,43 @@ function CellSwitch({ on = false, onChange }) {
   );
 }
 
+/* Full-width group row — see the `groups` prop on Table. */
+function GroupRow({ group, open, onToggle }) {
+  return (
+    <div
+      role="button"
+      aria-expanded={open}
+      onClick={onToggle}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 8, height: CELL_H, padding: '12px 24px',
+        boxSizing: 'border-box', background: DS.surfaceSubtle, cursor: 'pointer', userSelect: 'none',
+        borderTop: `1px solid ${DS.borderTableSep}`, borderBottom: `1px solid ${DS.borderTableSep}`,
+        marginTop: -1,
+      }}
+    >
+      <span style={{
+        display: 'flex', transition: `transform ${DS.durFast} ${DS.ease}`,
+        transform: open ? 'rotate(0deg)' : 'rotate(-90deg)',
+      }}>
+        <Ico.ArrowDownSmall s={16} c={DS.textSecondary} />
+      </span>
+      {group.dot && <span style={{ width: 8, height: 8, borderRadius: DS.radiusPill, background: group.dot, flexShrink: 0 }} />}
+      <span style={{ ...TY.bodyMdBold, fontFamily: DS.ff, color: DS.textStrong, whiteSpace: 'nowrap' }}>{group.label}</span>
+      {group.count != null && (
+        <span style={{ ...TY.labelMd, fontFamily: DS.ff, color: DS.textSecondary, whiteSpace: 'nowrap' }}>{group.count}</span>
+      )}
+      {group.extra}
+    </div>
+  );
+}
+
 /**
  * Cell — renders the DS chrome for one cell. `value` is whatever the table's
  * `cell(row, key)` returned; its expected shape depends on `type`:
  *   text | number | total | group   → string/number  (group: {label, count})
  *   tags                            → [{label, tone}] or [string]
  *   status                          → {label, tone} or string
- *   switch                          → boolean        (+ col.onToggle)
+ *   switch                          → boolean | {on, disabled, suffix} | null  (+ col.onToggle)
  *   titleDescription                → {title, description}
  *   checkbox | actions | drag | empty | input → value unused
  */
@@ -354,13 +396,15 @@ export function Cell({ type = 'text', background = 'inherit', align, value, widt
     display: 'flex', alignItems: 'center',
   };
   const pad = { padding: '12px 24px' };
+  // minHeight, not height: a two-line cell (label over key) grows its row, and
+  // the row's other cells stretch with it and stay vertically centred.
   const t = String(type).toLowerCase();
 
-  if (t === 'empty') return <div style={{ ...box, height: CELL_H }} />;
+  if (t === 'empty') return <div style={{ ...box, minHeight: CELL_H }} />;
 
   if (t === 'drag') {
     return (
-      <div style={{ ...box, height: CELL_H, padding: '0 12px', justifyContent: 'center' }}>
+      <div style={{ ...box, minHeight: CELL_H, padding: '0 12px', justifyContent: 'center' }}>
         <Ico.Drag s={16} c={DS.textMuted} />
       </div>
     );
@@ -390,7 +434,7 @@ export function Cell({ type = 'text', background = 'inherit', align, value, widt
   if (t === 'group') {
     const v = typeof value === 'object' && value !== null ? value : { label: value };
     return (
-      <div style={{ ...box, ...pad, height: CELL_H, gap: 8 }}>
+      <div style={{ ...box, ...pad, minHeight: CELL_H, gap: 8 }}>
         <span style={{ ...TY.bodyMdBold, fontFamily: DS.ff, color: DS.textStrong, whiteSpace: 'nowrap' }}>
           {v.label}
         </span>
@@ -406,7 +450,7 @@ export function Cell({ type = 'text', background = 'inherit', align, value, widt
   if (t === 'total') {
     // The DS forces surfaceSubtle on Total even when Background=Base.
     return (
-      <div style={{ ...box, ...pad, height: CELL_H, background: DS.surfaceSubtle, justifyContent: 'flex-end' }}>
+      <div style={{ ...box, ...pad, minHeight: CELL_H, background: DS.surfaceSubtle, justifyContent: 'flex-end' }}>
         <span style={{ ...TY.bodyMdBold, fontFamily: DS.ff, color: DS.textStrong, whiteSpace: 'nowrap' }}>
           {value}
         </span>
@@ -417,7 +461,7 @@ export function Cell({ type = 'text', background = 'inherit', align, value, widt
   if (t === 'status') {
     const v = typeof value === 'object' && value !== null ? value : { label: value };
     return (
-      <div style={{ ...box, ...pad, height: CELL_H }}>
+      <div style={{ ...box, ...pad, minHeight: CELL_H }}>
         {v.label != null && <CellStatusChip label={v.label} tone={v.tone} />}
       </div>
     );
@@ -426,7 +470,7 @@ export function Cell({ type = 'text', background = 'inherit', align, value, widt
   if (t === 'tags') {
     const list = Array.isArray(value) ? value : [];
     return (
-      <div style={{ ...box, ...pad, height: CELL_H, gap: 6 }}>
+      <div style={{ ...box, ...pad, minHeight: CELL_H, gap: 6 }}>
         {list.map((tag, i) => {
           const o = typeof tag === 'object' && tag !== null ? tag : { label: tag };
           return <Badge key={i} tone={o.tone}>{o.label}</Badge>;
@@ -436,9 +480,20 @@ export function Cell({ type = 'text', background = 'inherit', align, value, widt
   }
 
   if (t === 'switch') {
+    // null: no switch on this row (the setting does not apply to it)
+    if (value === null) return <div style={{ ...box, ...pad, minHeight: CELL_H }} />;
     return (
-      <div style={{ ...box, ...pad, height: CELL_H }}>
-        <CellSwitch on={!!value} onChange={onToggle} />
+      <div style={{ ...box, ...pad, minHeight: CELL_H }}>
+        {/* value: boolean, or { on, disabled, suffix } — a locked switch, and/or
+            a node after it (a position, a lock icon) */}
+        {typeof value === 'object' && value !== null
+          ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <CellSwitch on={!!value.on} disabled={!!value.disabled} onChange={onToggle} />
+              {value.suffix}
+            </span>
+          )
+          : <CellSwitch on={!!value} onChange={onToggle} />}
       </div>
     );
   }
@@ -446,7 +501,7 @@ export function Cell({ type = 'text', background = 'inherit', align, value, widt
   if (t === 'checkbox' || t === 'actions') {
     return (
       <div style={{
-        ...box, ...pad, height: CELL_H, gap: 8,
+        ...box, ...pad, minHeight: CELL_H, gap: 8,
         justifyContent: t === 'actions' ? 'flex-end' : 'flex-start',
       }}>
         {children}
@@ -458,7 +513,7 @@ export function Cell({ type = 'text', background = 'inherit', align, value, widt
   const isNum = t === 'number';
   const a = align || (isNum ? 'right' : 'left');
   return (
-    <div style={{ ...box, ...pad, height: CELL_H, justifyContent: a === 'right' ? 'flex-end' : 'flex-start' }}>
+    <div style={{ ...box, ...pad, minHeight: CELL_H, justifyContent: a === 'right' ? 'flex-end' : 'flex-start' }}>
       <span style={{
         // The Table/Contacts template renders the identity column at weight 500
         // (labelLg), overriding the Cell default of Body/Medium/Regular.
@@ -507,7 +562,7 @@ function CellCheckbox({ checked, indeterminate, onChange }) {
 /* ── Table ────────────────────────────────────────────────────────────────── */
 export function Table({
   columns,
-  rows,
+  rows = [],
   rowId,
   cell,
   selectable = false,
@@ -542,6 +597,12 @@ export function Table({
   // was the first pass and read as a dead zone. Flag it if a design takes it over.
   expandedContent,
   isExpandable,
+  // ⚠ COLLAPSIBLE GROUPS ARE NOT IN THE DS. The DS Cell has a `Group` type (bold
+  // label + count) but no full-width, collapsible group row. Passing `groups`
+  // ([{ id, label, count, dot, defaultOpen, rows }]) replaces `rows`: each group
+  // opens with a full-width row on surface/subtle — chevron, status dot, the
+  // Group cell's label + count — and its rows follow while it is open.
+  groups,
   toolbar,
   page,
   pages,
@@ -549,9 +610,21 @@ export function Table({
   total = null,
   pageSize = null,
   emptyState = null,
+  // ⚠ NOT IN THE DS — codebase extension. Opt-in horizontal scroll for wide
+  // tables (e.g. Contacts with many columns): flexible columns never shrink
+  // below this many px, and the header + rows scroll sideways when the table is
+  // narrower than the sum. Toolbar and pagination stay fixed. Unset = the
+  // original behaviour (columns share the width, content truncates).
+  minColumnWidth = null,
   style: styleProp,
 }) {
-  const ids = React.useMemo(() => rows.map((r) => rowId(r)), [rows, rowId]);
+  const allRows = React.useMemo(() => (groups ? groups.flatMap((g) => g.rows) : rows), [groups, rows]);
+  const ids = React.useMemo(() => allRows.map((r) => rowId(r)), [allRows, rowId]);
+  const [closedGroups, setClosedGroups] = React.useState(
+    () => (groups ?? []).filter((g) => g.defaultOpen === false).map((g) => g.id),
+  );
+  const toggleGroup = (id) =>
+    setClosedGroups((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   const [openRows, setOpenRows] = React.useState([]);
   const canExpand = (row) => !!expandedContent && (isExpandable ? isExpandable(row) : true);
   const toggleRow = (id) =>
@@ -573,66 +646,12 @@ export function Table({
   const hasFooter = pages != null || total != null;
   // The template uses a literal #E7E8EA for these, not the border/divider token.
   const sep = <div style={{ height: 1, background: DS.borderTableSep, flexShrink: 0 }} />;
+  const minGridWidth = minColumnWidth == null ? null
+    : (expandedContent ? EXPAND_W : 0) + (selectable ? CHECK_W : 0)
+      + columns.reduce((sum, c) => sum + (c.width ?? minColumnWidth), 0)
+      + (actions ? (actionsWidth ?? minColumnWidth) : 0);
 
-  return (
-    <div style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'stretch',
-      background: DS.surfaceCanvas, border: `1px solid ${DS.borderSection}`,
-      borderRadius: DS.radiusXl, boxShadow: DS.shadowSm, overflow: 'hidden',
-      ...styleProp,
-    }}>
-      {hasToolbar && (
-        <>
-          <TableToolbar {...toolbar} />
-          {sep}
-        </>
-      )}
-
-      {/* Header row — the master; data rows below mirror its column config */}
-      <div style={{ display: 'flex', alignItems: 'stretch' }}>
-        {expandedContent && (
-          <div style={{
-            width: EXPAND_W, flexShrink: 0, height: CELL_H,
-            background: DS.surfaceHeader, boxSizing: 'border-box',
-          }} />
-        )}
-        {selectable && (
-          <div style={{
-            display: 'flex', alignItems: 'center', width: CHECK_W, flexShrink: 0,
-            height: CELL_H, padding: '12px', background: DS.surfaceHeader,
-            boxSizing: 'border-box',
-          }}>
-            <CellCheckbox checked={allChecked} indeterminate={someChecked} onChange={toggleAll} />
-          </div>
-        )}
-        {columns.map((col) => (
-          <HeadCell
-            key={col.key}
-            col={col}
-            sortKey={sortKey}
-            sortDir={sortDir}
-            onSort={onSort}
-            filters={filters}
-            onFilterChange={onFilterChange}
-          />
-        ))}
-        {actions && (
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
-            ...(actionsWidth ? { width: actionsWidth, flexShrink: 0 } : { flex: '1 0 0', minWidth: 0 }),
-            height: CELL_H, padding: '12px 16px', gap: 8,
-            background: DS.surfaceHeader, boxSizing: 'border-box',
-          }}>
-            <span style={{ ...TY.labelLg, fontFamily: DS.ff, color: DS.textSecondary, textAlign: 'right' }}>
-              Actions
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Data rows */}
-      {rows.length === 0 && emptyState}
-      {rows.map((row, ri) => {
+  const renderRow = (row, ri) => {
         const id = rowId(row);
         const isSel = sel.includes(id);
         const expandable = canExpand(row);
@@ -679,7 +698,9 @@ export function Table({
                 onClick={(e) => e.stopPropagation()}
                 style={{
                   display: 'flex', alignItems: 'center', width: CHECK_W, flexShrink: 0,
-                  height: CELL_H, padding: '12px', boxSizing: 'border-box',
+                  // minHeight: a taller row (two-line cells) stretches this cell
+                  // and keeps the checkbox centred instead of pinned to the top.
+                  minHeight: CELL_H, padding: '12px', boxSizing: 'border-box',
                 }}
               >
                 <CellCheckbox checked={isSel} onChange={(next) => toggleOne(id, next)} />
@@ -702,7 +723,7 @@ export function Table({
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
                   ...(actionsWidth ? { width: actionsWidth, flexShrink: 0 } : { flex: '1 0 0', minWidth: 0 }),
-                  height: CELL_H, padding: '12px 16px', gap: 8,
+                  minHeight: CELL_H, padding: '12px 16px', gap: 8, // see checkbox cell
                   boxSizing: 'border-box',
                 }}
               >
@@ -721,7 +742,83 @@ export function Table({
           )}
           </React.Fragment>
         );
-      })}
+  };
+
+  return (
+    <div style={{
+      display: 'flex', flexDirection: 'column', alignItems: 'stretch',
+      background: DS.surfaceCanvas, border: `1px solid ${DS.borderSection}`,
+      borderRadius: DS.radiusXl, boxShadow: DS.shadowSm, overflow: 'hidden',
+      ...styleProp,
+    }}>
+      {hasToolbar && (
+        <>
+          <TableToolbar {...toolbar} />
+          {sep}
+        </>
+      )}
+
+      {/* Scroll area (only when minColumnWidth is set): header + rows */}
+      <div style={minGridWidth ? { overflowX: 'auto' } : { display: 'contents' }}>
+      <div style={minGridWidth ? { minWidth: minGridWidth, display: 'flex', flexDirection: 'column' } : { display: 'contents' }}>
+      {/* Header row — the master; data rows below mirror its column config */}
+      <div style={{ display: 'flex', alignItems: 'stretch' }}>
+        {expandedContent && (
+          <div style={{
+            width: EXPAND_W, flexShrink: 0, height: CELL_H,
+            background: DS.surfaceHeader, boxSizing: 'border-box',
+          }} />
+        )}
+        {selectable && (
+          <div style={{
+            display: 'flex', alignItems: 'center', width: CHECK_W, flexShrink: 0,
+            height: CELL_H, padding: '12px', background: DS.surfaceHeader,
+            boxSizing: 'border-box',
+          }}>
+            <CellCheckbox checked={allChecked} indeterminate={someChecked} onChange={toggleAll} />
+          </div>
+        )}
+        {columns.map((col) => (
+          <HeadCell
+            key={col.key}
+            col={col}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={onSort}
+            filters={filters}
+            onFilterChange={onFilterChange}
+          />
+        ))}
+        {actions && (
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
+            ...(actionsWidth ? { width: actionsWidth, flexShrink: 0 } : { flex: '1 0 0', minWidth: 0 }),
+            height: CELL_H, padding: '12px 16px', gap: 8,
+            background: DS.surfaceHeader, boxSizing: 'border-box',
+          }}>
+            <span style={{ ...TY.labelLg, fontFamily: DS.ff, color: DS.textSecondary, textAlign: 'right' }}>
+              Actions
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Data rows */}
+      {(groups ? groups.every((g) => g.rows.length === 0) : rows.length === 0) && emptyState}
+      {groups
+        ? groups.map((g) => {
+            const isClosed = closedGroups.includes(g.id);
+            return (
+              <React.Fragment key={`group-${g.id}`}>
+                <GroupRow group={g} open={!isClosed} onToggle={() => toggleGroup(g.id)} />
+                {!isClosed && g.rows.map(renderRow)}
+              </React.Fragment>
+            );
+          })
+        : rows.map(renderRow)}
+
+      </div>
+      </div>
 
       {hasFooter && (
         <>

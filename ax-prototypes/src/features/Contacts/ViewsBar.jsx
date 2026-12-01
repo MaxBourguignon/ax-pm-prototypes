@@ -3,7 +3,8 @@ import { DS, TY } from "../../utils/designSystem";
 import Ico from "../../utils/icons";
 import { SearchField } from "../../components/Field";
 import IconBtn from "../../components/Iconbtn";
-import { MenuItem as SelectMenuItem, MenuSection, FooterAction } from "../../components/Select";
+import { FooterAction } from "../../components/Select";
+import { MenuItem as SelectMenuItem, MenuSection } from "../../components/MenuItem";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SMALL BUTTONS / MENU

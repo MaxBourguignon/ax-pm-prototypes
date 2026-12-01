@@ -1,4 +1,6 @@
 import {DS, CHIPS} from "./designSystem"
+import { referentialFilters } from "../features/Admin/contactFieldsMock"
+import contactsData from "../../contacts.json"
 
 // ─── CHANNEL SCOPES ───────────────────────────────────────────────────────────
 // Used by the consumptions anchor to scope metrics to a single channel.
@@ -51,6 +53,11 @@ const packageStatus = (l) => {
   return "Active";
 };
 
+/* "Values from data": a multi-select lists the distinct values its source holds
+   — here, the contacts' subscription lines (contacts.json → subscriptions[]). */
+const SUB_LINES = (Array.isArray(contactsData) ? contactsData : []).flatMap((c) => c.subscriptions ?? []);
+const subValues = (tech) => [...new Set(SUB_LINES.map((l) => l[tech]).filter((v) => v && v !== "None"))].sort();
+
 // ─── FILTER CATALOGUE (segmentation spec, 2026-10) ────────────────────────────
 // Every object below merges the spec's filter list into the filters the
 // builder already had: existing ids are KEPT (saved segments and use cases rely
@@ -69,23 +76,6 @@ const packageStatus = (l) => {
 // boolean → enum Yes / No. Choice lists for `values_from` fields are
 // illustrative until the real values come from the data.
 const YES_NO = ["Yes", "No"];
-const RELATION = ["Buyer", "Beneficiary", "Buyer or beneficiary"];
-// Package titles in the mock data (spec: values from product_packs.name).
-const PACKAGE_TITLES = [
-  "Parking pass 2025-26 — P1",
-  "Season ticket 2023-24 — Loges",
-  "Season ticket 2023-24 — Tribune Nord",
-  "Season ticket 2023-24 — Virage Mordelles",
-  "Season ticket 2024-25 — Loges",
-  "Season ticket 2024-25 — Tribune Nord",
-  "Season ticket 2024-25 — Tribune Sud",
-  "Season ticket 2024-25 — Virage Mordelles",
-  "Season ticket 2025-26 — Loges",
-  "Season ticket 2025-26 — Tribune Nord",
-  "Season ticket 2025-26 — Tribune Sud",
-  "Season ticket 2025-26 — Virage Mordelles",
-  "Second-half pass 2025-26 — Virage Mordelles",
-];
 
 /* "Order conditions" — the order-level filters the spec shares from All
    purchases into every activity (Ticketing, E-commerce, Registrations,
@@ -102,9 +92,68 @@ const ORDER_CONDITIONS = [
   { id: "orderPeriod",   label: "Order period",   type: "enum", choices: ["Pre-sale", "Regular sale", "Renewal campaign", "Last minute"] },
   { id: "connector",     label: "Connector",      type: "enum", choices: ["SecuTix", "Weezevent", "Shopify", "Ticketmaster"] },
 ];
-const orderConditions = ({ skip = [], extra = {} } = {}) => ORDER_CONDITIONS
+const orderConditions = ({ skip = [], extra = {}, group = "Order conditions" } = {}) => ORDER_CONDITIONS
   .filter((f) => !skip.includes(f.id))
-  .map((f) => ({ ...f, ...(extra[f.id] ?? {}), level: "any", group: "Order conditions", status: "shared" }));
+  .map((f) => ({ ...f, ...(extra[f.id] ?? {}), level: "any", group, status: "shared" }));
+
+// ─── E-COMMERCE, FROM THE FIELD REFERENTIAL ──────────────────────────────────
+/* The E-commerce filters are the referential fields Public mapped to the
+   E-commerce category and the tenant switched on, named as the tenant set them
+   (B2C admin › Seg. Engine). Saved segments keep their field ids: a referential
+   field takes its former engine id when it had one, else "<tab>.<key>". */
+const ENGINE_ID = {
+  "ticket.type_of": "lineStatus", "ticket.is_gift": "isGift", "ticket.supplier": "supplier",
+  "purchase.order_status_specification": "statusDetail",
+  "product.title": "productName", "product.brand": "productBrand", "product.category": "productCategory",
+  "product.product_type": "productType", "product.amount": "unitPrice", "product.price_ex_tax": "priceExclTax",
+  "purchase.purchase_date": "purchaseDate", "purchase.order_status": "orderStatus",
+  "purchase.payment_status": "paymentStatus", "purchase.payment_type": "paymentType",
+  "purchase.coupon_title": "coupon", "purchase.order_location": "orderLocation",
+  "purchase.order_period": "orderPeriod", "purchase.origin": "connector",
+};
+/* Values offered in the E-commerce filters for fields the referential stores
+   as text. An enum picks from the list; a text field suggests these values and
+   still accepts any typed one. Lists with their own options (order status,
+   payment…) come from the referential. */
+const ENGINE_VALUES = {
+  productName: { choices: ["Home jersey 2026/27", "Away jersey 2026/27", "Kids jersey 2026/27", "Club scarf", "Signed ball", "Training hoodie", "Supporter cap", "Club mug"] },
+  productBrand: { choices: ["Adidas", "Nike", "Puma", "Club Store"] },
+  productCategory: { type: "enum", choices: ["Apparel", "Accessories", "Memorabilia", "Food & drinks"] },
+  productType: { type: "enum", choices: ["E-commerce item"] },
+  supplier: { type: "enum", choices: ["Web shop", "Mobile app", "Box office"] },
+  coupon: { choices: ["BLACKFRIDAY26", "MEMBER10", "WELCOME15"] },
+  orderLocation: { choices: ["Online store", "Stadium shop"] },
+  statusDetail: { choices: ["Partially refunded", "Size exchange", "Awaiting stock", "Delivered to pickup point"] },
+};
+const ENGINE_TYPE = {
+  string: "string", text: "string", select: "enum", boolean: "enum",
+  integer: "number", float: "number", date: "date", datetime: "date",
+};
+// The E-commerce filter picker follows this order; anything else comes after, A to Z.
+const ECOMMERCE_TOP = [
+  "lineStatus", "productName", "productType", "productCategory", "productBrand", "unitPrice", "priceExclTax",
+  "relation", "purchaseDate", "orderStatus", "statusDetail", "paymentStatus", "paymentType", "coupon",
+  "supplier", "orderLocation", "orderPeriod", "connector", "isGift", "purchaseCount",
+];
+const top = (id) => (ECOMMERCE_TOP.includes(id) ? { top: ECOMMERCE_TOP.indexOf(id) } : {});
+const fromReferential = (category) => referentialFilters(category).map((f) => {
+  const id = ENGINE_ID[`${f.tab}.${f.key}`] ?? `${f.tab}.${f.key}`;
+  const own = f.type === "boolean" ? YES_NO : f.values?.map((v) => v.label);
+  const choices = own ?? ENGINE_VALUES[id]?.choices;
+  const type = own ? "enum" : (ENGINE_VALUES[id]?.type ?? ENGINE_TYPE[f.type] ?? "string");
+  return {
+    id, label: f.name, type, ...(choices ? { choices } : {}), level: "any", status: "referential",
+    ...top(id),
+  };
+});
+// Built into the engine: the role and the number of orders.
+const ecommerceFields = () => [
+  { id: "relation",      label: "Relation",           type: "enum",   level: "any", status: "proposed", choices: ["Buyer", "Beneficiary"], ...top("relation") },
+  ...fromReferential("order"),
+  { id: "purchaseCount", label: "Number of orders",   type: "number", level: "any", status: "spec", ...top("purchaseCount") },
+  // Anchor only ("Has bought an e-commerce product") — not offered as a refinement.
+  { id: "productCount",  label: "Number of products", type: "number", level: "product", status: "spec", anchorOnly: true },
+];
 
 // ─── DATA OBJECTS ─────────────────────────────────────────────────────────────
 const DATA_OBJECTS = [
@@ -205,7 +254,7 @@ const DATA_OBJECTS = [
     chip: "chip2", ...CHIPS.chip2, // Teal
     fields: [
       // Role — no Relation condition = Buyer, so older segments keep their meaning.
-      { id: "relation",            label: "Relation",               type: "enum",   level: "any", group: "Role", status: "live", choices: RELATION },
+      { id: "relation",            label: "Relation",               type: "enum",   level: "any", group: "Role", status: "spec", choices: ["Buyer", "Beneficiary"] },
       // Event
       { id: "eventName",           label: "Event name",             type: "string", level: "any", group: "Event", status: "live" },
       { id: "eventType",           label: "Event type",             type: "string", level: "any", group: "Event", status: "live" },
@@ -215,24 +264,23 @@ const DATA_OBJECTS = [
       { id: "representationName",  label: "Representation",         type: "string", level: "any", group: "Event", status: "live" },
       { id: "representationDate",  label: "Representation date",    type: "date",   level: "any", group: "Event", status: "live" },
       { id: "venue",               label: "Venue",                  type: "string", level: "any", group: "Event", status: "live" },
-      { id: "dayPart",             label: "Day part",               type: "enum",   level: "any", group: "Event", status: "to_add", choices: ["Morning", "Afternoon", "Evening"] },
-      { id: "eventBrand",          label: "Brand",                  type: "string", level: "any", group: "Event", status: "to_add" },
-      { id: "artists",             label: "Artists",                type: "string", level: "any", group: "Event", status: "to_add" },
-      { id: "headliners",          label: "Headliners",             type: "string", level: "any", group: "Event", status: "to_add" },
-      { id: "musicStyles",         label: "Music styles",           type: "string", level: "any", group: "Event", status: "to_add" },
-      { id: "audience",            label: "Audience",               type: "enum",   level: "any", group: "Event", status: "to_add", choices: ["Family", "Adults", "Young audience", "Schools"] },
-      { id: "eventGroup",          label: "Group",                  type: "string", level: "any", group: "Event", status: "to_add" },
-      { id: "subcategory",         label: "Subcategory",            type: "enum",   level: "any", group: "Event", status: "to_add", choices: ["Ballet", "Opera", "Concert", "Match", "Theatre"] },
+      // New filters — multi-selects whose values are read from the tenant's data
+      // (representation_params). The lists below stand in for those values.
+      { id: "eventBrand",          label: "Brand",                  type: "enum",   level: "any", group: "Event", status: "spec", choices: ["Saison Danse", "Nuits de Fourvière", "Jazz à Vienne", "Opéra de Lyon"] },
+      { id: "artists",             label: "Artists",                type: "enum",   level: "any", group: "Event", status: "spec", choices: ["Angèle", "Stromae", "Ibrahim Maalouf", "Ballet de l’Opéra de Lyon", "Orchestre National de Lyon"] },
+      { id: "headliners",          label: "Headliners",             type: "enum",   level: "any", group: "Event", status: "spec", choices: ["Stromae", "Angèle", "Ballet de l’Opéra de Lyon"] },
+      { id: "musicStyles",         label: "Music styles",           type: "enum",   level: "any", group: "Event", status: "spec", choices: ["Classical", "Pop", "Jazz", "Rock", "Electro"] },
+      { id: "audience",            label: "Audience",               type: "enum",   level: "any", group: "Event", status: "spec", choices: ["Family", "Adults", "Young audience", "Schools"] },
+      { id: "eventGroup",          label: "Group",                  type: "enum",   level: "any", group: "Event", status: "spec", choices: ["Grande salle", "Petite salle", "Amphithéâtre"] },
+      { id: "subcategory",         label: "Subcategory",            type: "enum",   level: "any", group: "Event", status: "spec", choices: ["Ballet", "Opera", "Concert", "Match", "Theatre"] },
       // Ticket — the pricing formula is a tariff name, so a choice list (spec note), not a number
       { id: "ticketCategory",      label: "Ticket category",        type: "string", level: "any", group: "Ticket", status: "live" },
       { id: "ticketStatus",        label: "Ticket status",          type: "enum",   level: "any", group: "Ticket", status: "live", choices: ["Reserved", "Sold", "Refunded", "Cancelled"] },
       { id: "ticketPrice",         label: "Ticket pricing formula", type: "enum",   level: "any", group: "Ticket", status: "live", choices: ["Full price", "Reduced", "Youth", "Senior", "Group", "Invitation"] },
-      { id: "access",              label: "Access",                 type: "enum",   level: "any", group: "Ticket", status: "to_add", choices: ["Main entrance", "North gate", "South gate", "VIP entrance"] },
+      { id: "access",              label: "Access",                 type: "enum",   level: "any", group: "Ticket", status: "spec", choices: ["Main entrance", "North gate", "South gate", "VIP entrance"] },
       // Product
-      { id: "classification",      label: "Classification",         type: "enum",   level: "any", group: "Product", status: "to_add", choices: ["Ticket", "E-commerce item", "Registration", "Membership"] },
-      { id: "price",               label: "Price",                  type: "number", level: "any", group: "Product", status: "to_add" },
-      { id: "priceExclTax",        label: "Price excl. tax",        type: "number", level: "any", group: "Product", status: "to_add" },
-      { id: "specification",       label: "Specification",          type: "string", level: "any", group: "Product", status: "to_add" },
+      { id: "priceExclTax",        label: "Price excl. tax",        type: "number", level: "any", group: "Product", status: "spec" },
+      { id: "specification",       label: "Specification",          type: "enum",   level: "any", group: "Product", status: "spec", choices: ["Orchestra, row F", "Balcony", "Standing", "Box"] },
       // Order — line-level order fields
       { id: "purchaseDate",        label: "Purchase date",          type: "date",   level: "any", group: "Order", status: "live" },
       { id: "supplier",            label: "Sales channel",          type: "string", level: "any", group: "Order", status: "live" },
@@ -242,42 +290,25 @@ const DATA_OBJECTS = [
       { id: "purchaseCount",       label: "Number of purchases",        type: "number", level: "ticket",   group: "Summary", status: "live", anchorOnly: true },
       { id: "representationCount", label: "Number of representations",  type: "number", level: "any",      group: "Summary", status: "live" },
       { id: "eventCount",          label: "Number of events",           type: "number", level: "any",      group: "Summary", status: "live" },
-      // Order conditions — shared; Purchase date / Sales channel already above
-      ...orderConditions({ skip: ["orderDate", "salesChannel"] }),
+      // Order conditions — shared; Purchase date / Sales channel already above.
+      // Coupon stays free text; Order location is a multi-select here.
+      ...orderConditions({
+        skip: ["orderDate", "salesChannel"],
+        extra: { orderLocation: { type: "enum", choices: ["Online", "Box office", "Call centre"] } },
+      }),
     ],
   },
 
   // ── E-commerce ──────────────────────────────────────────────────────────────
-  // Two anchor levels — purchase (orders) / product (order lines). Same model
-  // as Ticketing now: flat fields, counts swap with the level.
+  // Two anchor levels — purchase (orders) / product (order lines). Its filters
+  // come from the B2C field referential (see ECOMMERCE_FIELDS below); only the
+  // role and the counts are built into the engine.
   {
     id: "order",
     label: "E-commerce",
     description: "Filter by products or orders — item, category, price or status",
     chip: "chip4", ...CHIPS.chip4, // Pink
-    fields: [
-      { id: "relation",        label: "Relation",              type: "enum",   level: "any", group: "Role", status: "proposed", choices: RELATION },
-      // Order line
-      { id: "isGift",          label: "Is gift",               type: "enum",   level: "any", group: "Order line", status: "spec", choices: YES_NO },
-      // Product — existing ids kept
-      { id: "productName",     label: "Product title",         type: "string", level: "any", group: "Product", status: "spec" },
-      { id: "productBrand",    label: "Brand",                 type: "string", level: "any", group: "Product", status: "spec" },
-      { id: "productCategory", label: "Category",              type: "enum",   level: "any", group: "Product", status: "spec", choices: ["Merch", "Apparel", "Accessories", "Books & media", "Food & drink", "Gift cards"] },
-      { id: "productType",     label: "Product type",          type: "enum",   level: "any", group: "Product", status: "spec", choices: ["E-commerce item", "Gift card", "Voucher"] },
-      { id: "unitPrice",       label: "Price",                 type: "number", level: "any", group: "Product", status: "spec" },
-      { id: "priceExclTax",    label: "Price excl. tax",       type: "number", level: "any", group: "Product", status: "spec" },
-      // Summary
-      { id: "purchaseCount",   label: "Number of orders",      type: "number", level: "product",  group: "Summary", status: "spec" },
-      // Anchor only ("Has ordered a product") — not offered as a refinement.
-      { id: "productCount",    label: "Number of order lines", type: "number", level: "purchase", group: "Summary", status: "spec", anchorOnly: true },
-      // Order conditions — Order date / status / channel keep their existing ids
-      { id: "purchaseDate",    label: "Order date",            type: "date",   level: "any", group: "Order conditions", status: "shared" },
-      { id: "orderStatus",     label: "Order status",          type: "enum",   level: "any", group: "Order conditions", status: "shared",
-        choices: ["Pending", "Confirmed", "Shipped", "Delivered", "Completed", "Cancelled", "Refunded"] },
-      { id: "supplier",        label: "Sales channel",         type: "enum",   level: "any", group: "Order conditions", status: "shared",
-        choices: ORDER_CONDITIONS.find((f) => f.id === "salesChannel").choices },
-      ...orderConditions({ skip: ["orderDate", "orderStatus", "salesChannel"] }),
-    ],
+    get fields() { return ecommerceFields(); },
   },
 
   // ── Registrations (new) ─────────────────────────────────────────────────────
@@ -288,42 +319,52 @@ const DATA_OBJECTS = [
     description: "Filter by registrations to activities — workshop, session, location or date",
     chip: "chip9", ...CHIPS.chip9, // Orange
     fields: [
-      { id: "relation",          label: "Relation",        type: "enum",   level: "any", group: "Role", status: "proposed", choices: RELATION },
+      // Role and line status — outside the filter list, kept: Relation is on
+      // every purchase object and Status carries the "Sold" default of use cases.
+      { id: "relation",              label: "Relation",                 type: "enum",   level: "any", group: "Role",       status: "spec", choices: ["Buyer", "Beneficiary"] },
+      { id: "lineStatus",            label: "Status",                   type: "enum",   level: "any", group: "Role",       status: "spec", choices: ["Reserved", "Sold", "Refunded", "Cancelled"] },
       // Activity
-      { id: "activityTitle",     label: "Title",           type: "string", level: "any", group: "Activity", status: "spec" },
-      { id: "season",            label: "Season",          type: "enum",   level: "any", group: "Activity", status: "spec", choices: ["2024-25", "2025-26", "2026-27"] },
-      { id: "year",              label: "Year",            type: "number", level: "any", group: "Activity", status: "spec" },
-      { id: "activityType",      label: "Type",            type: "enum",   level: "any", group: "Activity", status: "spec", choices: ["Workshop", "Guided tour", "Course", "Conference"] },
-      { id: "classification",    label: "Classification",  type: "enum",   level: "any", group: "Activity", status: "spec", choices: ["Registration", "Ticket", "Membership"] },
-      { id: "category",          label: "Category",        type: "enum",   level: "any", group: "Activity", status: "spec", choices: ["Sport", "Culture", "Education", "Wellbeing"] },
-      { id: "subcategory",       label: "Subcategory",     type: "enum",   level: "any", group: "Activity", status: "spec", choices: ["Yoga", "Painting", "Dance", "Photography"] },
-      { id: "activityGroup",     label: "Group",           type: "string", level: "any", group: "Activity", status: "spec" },
-      { id: "brand",             label: "Brand",           type: "string", level: "any", group: "Activity", status: "spec" },
-      { id: "status",            label: "Status",          type: "enum",   level: "any", group: "Activity", status: "spec", choices: ["Open", "Closed"] },
-      { id: "specification",     label: "Specification",   type: "string", level: "any", group: "Activity", status: "spec" },
-      { id: "startDate",         label: "Start date",      type: "date",   level: "any", group: "Activity", status: "spec" },
-      { id: "endDate",           label: "End date",        type: "date",   level: "any", group: "Activity", status: "spec" },
-      { id: "sessionDate",       label: "Session date",    type: "date",   level: "any", group: "Activity", status: "spec" },
-      { id: "location",          label: "Location",        type: "string", level: "any", group: "Activity", status: "spec" },
-      { id: "city",              label: "City",            type: "string", level: "any", group: "Activity", status: "spec" },
-      { id: "postalCode",        label: "Postal code",     type: "string", level: "any", group: "Activity", status: "spec" },
-      { id: "country",           label: "Country",         type: "enum",   level: "any", group: "Activity", status: "spec", choices: ["France", "Belgium", "Switzerland"] },
+      { id: "activityTitle",         label: "Activity title",           type: "enum",   level: "any", group: "Activity",   status: "spec", choices: ["Yoga at the museum", "Pottery workshop", "Family guided tour", "Pilates in the garden"] },
+      { id: "season",                label: "Season",                   type: "enum",   level: "any", group: "Activity",   status: "spec", choices: ["2025-26", "2026-27"] },
+      { id: "activityType",          label: "Activity type",            type: "enum",   level: "any", group: "Activity",   status: "spec", choices: ["Workshop", "Course", "Guided tour"] },
+      { id: "category",              label: "Category",                 type: "enum",   level: "any", group: "Activity",   status: "spec", choices: ["Sport", "Art", "Kids"] },
+      { id: "subcategory",           label: "Subcategory",              type: "enum",   level: "any", group: "Activity",   status: "spec", choices: ["Yoga", "Ceramics", "Pilates"] },
+      { id: "activityGroup",         label: "Group",                    type: "enum",   level: "any", group: "Activity",   status: "spec", choices: ["Wellbeing", "Family"] },
+      { id: "brand",                 label: "Brand",                    type: "enum",   level: "any", group: "Activity",   status: "spec", choices: ["Musée en mouvement"] },
+      { id: "specification",         label: "Session specification",    type: "enum",   level: "any", group: "Activity",   status: "spec", choices: ["Beginners", "Mat provided"] },
+      { id: "sessionDate",           label: "Session date",             type: "date",   level: "any", group: "Activity",   status: "spec" },
+      { id: "location",              label: "Activity location",        type: "enum",   level: "any", group: "Activity",   status: "spec", choices: ["Musée des Confluences"] },
       // Price
-      { id: "price",             label: "Price",           type: "number", level: "any", group: "Price", status: "spec" },
-      { id: "priceExclTax",      label: "Price excl. tax", type: "number", level: "any", group: "Price", status: "spec" },
-      // Summary — counts used by anchors and as refinements
-      { id: "registrationCount", label: "Number of registrations", type: "number", level: "activity",     group: "Summary", status: "spec" },
-      { id: "activityCount",     label: "Number of activities",    type: "number", level: "registration", group: "Summary", status: "spec" },
-      { id: "dateCount",         label: "Number of dates",         type: "number", level: "any", group: "Summary", status: "spec" },
-      { id: "totalSpend",        label: "Total spend",             type: "number", level: "any", group: "Summary", status: "spec" },
-      { id: "firstRegistrationDate", label: "First registration date", type: "date", level: "any", group: "Summary", status: "spec" },
-      { id: "lastRegistrationDate",  label: "Last registration date",  type: "date", level: "any", group: "Summary", status: "spec" },
-      ...orderConditions(),
+      { id: "price",                 label: "Price",                    type: "number", level: "any", group: "Price",      status: "spec" },
+      { id: "priceExclTax",          label: "Price excl. tax",          type: "number", level: "any", group: "Price",      status: "spec" },
+      // Summary — computed over the matched registrations
+      { id: "firstRegistrationDate", label: "First registration date",  type: "date",   level: "any", group: "Summary",    status: "spec" },
+      { id: "lastRegistrationDate",  label: "Last registration date",   type: "date",   level: "any", group: "Summary",    status: "spec" },
+      { id: "activityCount",         label: "Number of activities",     type: "number", level: "any", group: "Summary",    status: "spec" },
+      { id: "sessionCount",          label: "Number of sessions",       type: "number", level: "any", group: "Summary",    status: "spec" },
+      // Anchor only ("Has registered") — not offered as a refinement.
+      { id: "registrationCount",     label: "Number of registrations",  type: "number", level: "any", group: "Summary",    status: "spec", anchorOnly: true },
+      // Attendance — scans (consumptions), the only proof of attendance
+      { id: "scanDate",              label: "Session scan date",        type: "date",   level: "any", group: "Attendance", status: "spec" },
+      { id: "scanCount",             label: "Number of session scans",  type: "number", level: "any", group: "Attendance", status: "spec" },
+      // Order — the shared order conditions, with this object's sample values
+      ...orderConditions({
+        group: "Order",
+        extra: {
+          orderStatus:   { choices: ["Completed", "Pending", "Cancelled"] },
+          paymentStatus: { choices: ["Paid", "Pending", "Refunded"] },
+          paymentType:   { choices: ["PayPal", "Credit card"] },
+          salesChannel:  { choices: ["Website", "Box office"] },
+          orderLocation: { type: "enum", choices: ["Online", "Museum desk"] },
+          orderPeriod:   { choices: ["Regular sale", "Pre-sale"] },
+          connector:     { choices: ["Billetweb", "Weezevent"] },
+        },
+      }),
     ],
   },
 
   // ── Subscription ────────────────────────────────────────────────────────────
-  // Two anchor levels — subscription (memberships) / purchase. Fields read the
+  // One anchor level — the subscription (memberships). Fields read the
   // contact's subscription LINES (contacts.json → subscriptions[]) through
   // `tech` / `derive`; `metric` fields are computed over all of a contact's
   // lines. Technical ids and sync fields stay in the data but are not offered.
@@ -332,60 +373,37 @@ const DATA_OBJECTS = [
   {
     id: "subscription",
     label: "Subscription",
-    description: "Filter by memberships or subscription purchases — package, season, status, renewal or date",
+    description: "Filter by memberships — package, status, dates or order",
     chip: "chip6", ...CHIPS.chip6, // Sky
     fields: [
       // Role — read on the anchor line: a gift bought for someone else makes the
       // contact the buyer only; otherwise they are both buyer and member.
-      { id: "relation",                derive: (l) => (l.is_buyer_and_receiver ? RELATION : ["Buyer", "Buyer or beneficiary"]),
-                                                                         label: "Relation",       type: "enum",   level: "any", group: "Role", status: "proposed", choices: RELATION },
-      // Membership — spec names on the existing ids
-      { id: "subscriptionTitle",       tech: "subscription_title",       label: "Package title",  type: "enum",   level: "any", group: "Membership", status: "spec", choices: PACKAGE_TITLES },
-      { id: "packageType",             tech: "package_type",             label: "Package type",   type: "enum",   level: "any", group: "Membership", status: "spec", choices: ["Subscription", "Membership", "Pass"] },
-      { id: "subscriptionStatus",      derive: (l) => packageStatus(l),  label: "Package status", type: "enum",   level: "any", group: "Membership", status: "spec",
-        choices: ["Upcoming", "Active", "Expired", "Cancelled"] },
-      { id: "subscriptionStartDate",   tech: "subscription_start_date",  label: "Package start",  type: "date",   level: "any", group: "Membership", status: "spec" },
-      { id: "subscriptionEndDate",     tech: "subscription_end_date",    label: "Package end",    type: "date",   level: "any", group: "Membership", status: "spec" },
-      { id: "role",                    tech: "subscription_role",        label: "Role",           type: "enum",   level: "any", group: "Membership", status: "spec", choices: ["Anchor", "Member ticket", "Guest", "Add-on"] },
-      { id: "season",                  derive: (l) => seasonOf(l.subscription_start_date),
-                                                                         label: "Season",         type: "enum",   level: "any", group: "Membership", choices: ["2023-24", "2024-25", "2025-26"] },
-      { id: "subscriptionCategory",    tech: "subscription_category",    label: "Category",       type: "enum",   level: "any", group: "Membership", choices: ["Season ticket", "Pass", "Add-on"] },
-      { id: "subscriptionSubcategory", tech: "subscription_subcategory", label: "Subcategory",    type: "enum",   level: "any", group: "Membership", choices: ["Seat", "Parking"] },
-      { id: "subscriptionType",        tech: "subscription_type",        label: "Rate",           type: "enum",   level: "any", group: "Membership", choices: ["Full price", "Reduced", "Youth", "Senior"] },
-      { id: "fulfillmentType",         tech: "fulfillment_type",         label: "Delivery",       type: "enum",   level: "any", group: "Membership", choices: ["Digital", "Physical card"] },
-      { id: "isGift",                  tech: "is_gift",                  label: "Gift subscription",   type: "enum", level: "any", group: "Membership", choices: YES_NO },
-      { id: "holderIsBuyer",           tech: "is_buyer_and_receiver",    label: "Holder is the buyer", type: "enum", level: "any", group: "Membership", choices: YES_NO },
-      // Plan & brand
-      { id: "subscriptionPlan",        tech: "subscription_plan",        label: "Plan or block code", type: "string", level: "any", group: "Plan & brand" },
-      { id: "subscriptionBrand",       tech: "subscription_brand",       label: "Brand",              type: "enum",   level: "any", group: "Plan & brand", choices: ["Stade Rennais FC", "SRFC Women"] },
-      // Price
-      { id: "subscriptionPrice",       tech: "subscription_price",        label: "Price (incl. tax)", type: "number", level: "any", group: "Price" },
-      { id: "subscriptionPriceExTax",  tech: "subscription_price_ex_tax", label: "Price (excl. tax)", type: "number", level: "any", group: "Price" },
-      // Usage and renewal
-      { id: "linkedTickets",           tech: "linked_tickets",              label: "Linked tickets",           type: "number", level: "any", group: "Usage and renewal", status: "spec" },
-      { id: "renewalStatus",           tech: "subscription_renewal_status", label: "Renewal status",           type: "enum",   level: "any", group: "Usage and renewal", choices: ["Renewed", "Not renewed"] },
-      { id: "renewalType",             tech: "subscription_renewal_type",   label: "Renewal type",             type: "enum",   level: "any", group: "Usage and renewal", choices: ["Automatic", "Manual"] },
-      // Summary — counts used by anchors and as refinements, plus contact metrics
-      { id: "subscriptionCount",       label: "Number of memberships",  type: "number", level: "purchase",     group: "Summary", status: "spec" },
-      { id: "purchaseCount",           label: "Number of purchases",    type: "number", level: "subscription", group: "Summary" },
-      { id: "firstMembershipDate",     tech: "order_date", metric: "min", label: "First membership date", type: "date", level: "any", group: "Summary", status: "spec" },
-      { id: "lastMembershipDate",      tech: "order_date", metric: "max", label: "Last membership date",  type: "date", level: "any", group: "Summary", status: "spec" },
-      // Order conditions — shared; the line fields keep their existing ids
-      ...orderConditions({
-        skip: ["coupon", "salesChannel"],
-        extra: {
-          orderDate:     { tech: "order_date" },
-          orderStatus:   { tech: "order_status",   choices: ["Reserved", "Sold", "Refunded", "Cancelled"] },
-          paymentStatus: { tech: "payment_status", choices: ["Paid", "Unpaid", "Refunded"] },
-          paymentType:   { tech: "payment_type" },
-          orderLocation: { tech: "order_pointofsale" },
-          orderPeriod:   { tech: "order_period" },
-          connector:     { tech: "connector" },
-        },
-      }),
-      { id: "couponTitle",        tech: "coupon_title",               label: "Coupon",              type: "string", level: "any", group: "Order conditions", status: "shared" },
-      { id: "subscriptionSource", tech: "subscription_source",        label: "Sales channel",       type: "enum",   level: "any", group: "Order conditions", status: "shared", choices: ["Web", "Box office", "Partner"] },
-      { id: "orderStatusDetail",  tech: "order_status_specification", label: "Status detail",       type: "string", level: "any", group: "Order conditions" },
+      { id: "relation",              derive: (l) => (l.is_buyer_and_receiver ? ["Buyer", "Beneficiary"] : ["Buyer"]),
+                                                                       label: "Relation",              type: "enum",   level: "any", group: "Role", status: "spec", choices: ["Buyer", "Beneficiary"] },
+      // Membership — multi-selects list the values found in the data.
+      { id: "subscriptionTitle",     tech: "subscription_title",       label: "Package title",         type: "enum",   level: "any", group: "Membership", status: "spec", choices: subValues("subscription_title") },
+      { id: "packageType",           tech: "package_type",             label: "Package type",          type: "enum",   level: "any", group: "Membership", status: "spec", choices: subValues("package_type") },
+      { id: "subscriptionStatus",    derive: (l) => packageStatus(l),  label: "Package status",        type: "enum",   level: "any", group: "Membership", status: "spec",
+        choices: ["Active", "Upcoming", "Expired", "Cancelled"] },
+      { id: "subscriptionStartDate", tech: "subscription_start_date",  label: "Package start",         type: "date",   level: "any", group: "Membership", status: "spec" },
+      { id: "subscriptionEndDate",   tech: "subscription_end_date",    label: "Package end",           type: "date",   level: "any", group: "Membership", status: "spec" },
+      { id: "linkedTickets",         tech: "linked_tickets",           label: "Linked tickets",        type: "number", level: "any", group: "Membership", status: "spec" },
+      // The subscription line itself (tickets.type_of) — carries the "Sold" default of the use cases.
+      { id: "lineStatus",            tech: "order_status",             label: "Status",                type: "enum",   level: "any", group: "Membership", status: "spec", choices: ["Reserved", "Sold", "Refunded", "Cancelled"] },
+      // Summary — counts and contact metrics over the matching anchors
+      { id: "subscriptionCount",                                       label: "Number of memberships", type: "number", level: "any", group: "Summary", status: "spec" },
+      { id: "firstMembershipDate",   tech: "order_date", metric: "min", label: "First membership date", type: "date",  level: "any", group: "Summary", status: "spec" },
+      { id: "lastMembershipDate",    tech: "order_date", metric: "max", label: "Last membership date",  type: "date",  level: "any", group: "Summary", status: "spec" },
+      // Order conditions — shared with All purchases, read on the anchor's order
+      { id: "orderDate",             tech: "order_date",               label: "Order date",            type: "date",   level: "any", group: "Order conditions", status: "shared" },
+      { id: "orderStatus",           tech: "order_status",             label: "Order status",          type: "enum",   level: "any", group: "Order conditions", status: "shared", choices: subValues("order_status") },
+      { id: "paymentStatus",         tech: "payment_status",           label: "Payment status",        type: "enum",   level: "any", group: "Order conditions", status: "shared", choices: subValues("payment_status") },
+      { id: "paymentType",           tech: "payment_type",             label: "Payment type",          type: "enum",   level: "any", group: "Order conditions", status: "shared", choices: subValues("payment_type") },
+      { id: "couponTitle",           tech: "coupon_title",             label: "Coupon",                type: "string", level: "any", group: "Order conditions", status: "shared" },
+      { id: "subscriptionSource",    tech: "subscription_source",      label: "Sales channel",         type: "enum",   level: "any", group: "Order conditions", status: "shared", choices: subValues("subscription_source") },
+      { id: "orderLocation",         tech: "order_pointofsale",        label: "Order location",        type: "enum",   level: "any", group: "Order conditions", status: "shared", choices: subValues("order_pointofsale") },
+      { id: "orderPeriod",           tech: "order_period",             label: "Order period",          type: "enum",   level: "any", group: "Order conditions", status: "shared", choices: subValues("order_period") },
+      { id: "connector",             tech: "connector",                label: "Connector",             type: "enum",   level: "any", group: "Order conditions", status: "shared", choices: subValues("connector") },
     ],
   },
 
