@@ -22,6 +22,7 @@ import InsightCards from './features/InsightCards/InsightCards'
 import InsightsAll from './features/InsightCards/all/InsightsAll'
 import AdminHome from './features/Admin/AdminHome'
 import Overview from './features/Overview/Overview'
+import ConnectImport from './features/Connect/ConnectImport'
 
 function App() {
 
@@ -47,6 +48,7 @@ function App() {
                     <Route path="/loyalty/settings"  element={<LoyaltySettings />} />
                     <Route path="/loyalty/dashboard" element={<LoyaltyDashboard />} />
                     <Route path="/loyalty/rewards"   element={<LoyaltyRewards />} />
+                    <Route path="/connect" element={<ConnectImport />} />
                     <Route path="/sms" element={<SmsManagement />} />
                     <Route path="/admin" element={<AdminHome />} />
                     <Route path="/admin/entity-merge" element={<EntityMerge />} />
