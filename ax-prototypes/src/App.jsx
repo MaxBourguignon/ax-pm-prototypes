@@ -22,22 +22,6 @@ import InsightCards from './features/InsightCards/InsightCards'
 import InsightsAll from './features/InsightCards/all/InsightsAll'
 import AdminHome from './features/Admin/AdminHome'
 import Overview from './features/Overview/Overview'
-import UseCasesAdmin from './features/Admin/UseCasesAdmin'
-import ContactFields from './features/Admin/ContactFields'
-import UseCaseEditor from './features/Admin/UseCaseEditor'
-import ArenaPulseStudio from './features/ArenaPulse/ArenaPulseStudio'
-// Hand-over batch ("passation") — B2B management, patronage, structures, login
-import SalesDashboard from './features/SalesDashboard/SalesDashboard'
-import ProspectionAgenda from './features/ProspectionAgenda/ProspectionAgenda'
-import EmailConnection from './features/EmailConnection/EmailConnection'
-import Inventory from './features/Inventory/Inventory'
-import Quotes from './features/Quotes/Quotes'
-import MecenatProspection from './features/MecenatProspection/MecenatProspection'
-import Trombinoscope from './features/Trombinoscope/Trombinoscope'
-import FreeEvents from './features/FreeEvents/FreeEvents'
-import DedupStructures from './features/DedupStructures/DedupStructures'
-import Relations from './features/Relations/Relations'
-import Login from './features/Login/Login'
 
 function App() {
 
@@ -65,6 +49,7 @@ function App() {
                     <Route path="/loyalty/settings"  element={<LoyaltySettings />} />
                     <Route path="/loyalty/dashboard" element={<LoyaltyDashboard />} />
                     <Route path="/loyalty/rewards"   element={<LoyaltyRewards />} />
+                    <Route path="/connect" element={<ConnectImport />} />
                     <Route path="/sms" element={<SmsManagement />} />
                     <Route path="/admin" element={<AdminHome />} />
                     <Route path="/admin/entity-merge" element={<EntityMerge />} />
