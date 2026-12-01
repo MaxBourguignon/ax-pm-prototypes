@@ -22,6 +22,22 @@ import InsightCards from './features/InsightCards/InsightCards'
 import InsightsAll from './features/InsightCards/all/InsightsAll'
 import AdminHome from './features/Admin/AdminHome'
 import Overview from './features/Overview/Overview'
+import UseCasesAdmin from './features/Admin/UseCasesAdmin'
+import ContactFields from './features/Admin/ContactFields'
+import UseCaseEditor from './features/Admin/UseCaseEditor'
+import ArenaPulseStudio from './features/ArenaPulse/ArenaPulseStudio'
+// Hand-over batch ("passation") — B2B management, patronage, structures, login
+import SalesDashboard from './features/SalesDashboard/SalesDashboard'
+import ProspectionAgenda from './features/ProspectionAgenda/ProspectionAgenda'
+import EmailConnection from './features/EmailConnection/EmailConnection'
+import Inventory from './features/Inventory/Inventory'
+import Quotes from './features/Quotes/Quotes'
+import MecenatProspection from './features/MecenatProspection/MecenatProspection'
+import Trombinoscope from './features/Trombinoscope/Trombinoscope'
+import FreeEvents from './features/FreeEvents/FreeEvents'
+import DedupStructures from './features/DedupStructures/DedupStructures'
+import Relations from './features/Relations/Relations'
+import Login from './features/Login/Login'
 
 function App() {
 
@@ -30,6 +46,8 @@ function App() {
     return (
         <BrowserRouter>
             <Routes>
+                {/* Login renders outside the app shell (no sidebar / top header) */}
+                <Route path="/login" element={<Login />} />
                 {/* <Route path="/" element={<AppLayout />}> */}
                 <Route path="/" element={<AppLayoutSidebar />}>
                     <Route index element={<Navigate to="/home" replace />} />
@@ -50,8 +68,24 @@ function App() {
                     <Route path="/sms" element={<SmsManagement />} />
                     <Route path="/admin" element={<AdminHome />} />
                     <Route path="/admin/entity-merge" element={<EntityMerge />} />
+                    <Route path="/admin/b2c" element={<Navigate to="/admin/b2c/contact-fields" replace />} />
+                    <Route path="/admin/b2c/contact-fields" element={<ContactFields />} />
+                    <Route path="/admin/use-cases" element={<UseCasesAdmin />} />
+                    <Route path="/admin/use-cases/new" element={<UseCaseEditor />} />
+                    <Route path="/admin/use-cases/edit" element={<UseCaseEditor />} />
                     <Route path="/insights" element={<InsightCards />} />
                     <Route path="/insights/all-batches" element={<InsightsAll />} />
+                    <Route path="/arenapulse-studio" element={<ArenaPulseStudio />} />
+                    <Route path="/sales-dashboard" element={<SalesDashboard />} />
+                    <Route path="/prospection-agenda" element={<ProspectionAgenda />} />
+                    <Route path="/email-connection" element={<EmailConnection />} />
+                    <Route path="/inventory" element={<Inventory />} />
+                    <Route path="/quotes" element={<Quotes />} />
+                    <Route path="/patron-prospection" element={<MecenatProspection />} />
+                    <Route path="/trombinoscope" element={<Trombinoscope />} />
+                    <Route path="/free-events" element={<FreeEvents />} />
+                    <Route path="/structure-duplicates" element={<DedupStructures />} />
+                    <Route path="/relations" element={<Relations />} />
                 </Route>
             </Routes>
         </BrowserRouter>
