@@ -10,6 +10,6 @@ Legend: 📋 planned · 🔨 speccing · 🏗 building · ✅ shipped
 
 Underneath every lot (not front-end, not in the prototype): the field mapping Fanalists to Arenametrix, an MCP on the segmentation engine, one set of definitions, status on a past date, a field catalogue and context per client.
 
-Update 2026-12-03: core is an MCP server on the Arenametrix data structure for Fanalists clients, with dashboarding on top; first test on a Fanalists client on that structure before the end of December; see the plan https://claude.ai/artifact/PBe3rBFVzh8d2wz74rkv8D
+Update 2026-12-03: core is an MCP server on the Arenametrix data structure for Fanalists clients, with dashboarding on top; first test on a Fanalists client on that structure before the end of December; see the plan https://docs.google.com/document/d/1JSfHKFxsejs_8G_YWhqKhapahua7ywzqvPi-xwM0WPs/edit
 
 _Vision: ./vision.md · Updated 2026-12-03_
