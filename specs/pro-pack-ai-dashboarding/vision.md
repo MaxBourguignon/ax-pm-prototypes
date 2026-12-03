@@ -10,7 +10,7 @@
 | Feature | Pro Pack AI dashboarding offer (working name) |
 | Module | Business Analytics, data analysis module (place in the AX menu not decided) |
 | PM | Joost Mouw until 31/12/2026 |
-| Timing | December 2026: vision, lot specs, clickable prototype and build to-dos complete, ready to hand over. Build from Q1 2027 by the team after Joost (inferred; no date committed). **Update 2026-12-03:** plan proposal (not committed): kick-off week of 7/12, first beta client end of January 2027, all six end of February; Headliner's MCP server reused after a test on Arenametrix data. Plan: https://claude.ai/artifact/PBe3rBFVzh8d2wz74rkv8D |
+| Timing | December 2026: vision, lot specs, clickable prototype and build to-dos complete, ready to hand over. Build from Q1 2027 by the team after Joost (inferred; no date committed). **Update 2026-12-03:** plan proposal (not committed): kick-off 9/12, a first test on a Fanalists client on the Arenametrix data structure before the end of December, first test client on dashboards end of January 2027, the first six end of February. Core: an MCP server on a well-working Arenametrix data structure for Fanalists clients, with dashboarding on top. Plan: https://claude.ai/artifact/PBe3rBFVzh8d2wz74rkv8D |
 | Fidelity | Clickable, mock data |
 
 ## V2. Context and struggle
@@ -20,8 +20,8 @@ The new Pro offer: our own AI data tool in which clients build their own dashboa
 Fanalists clients get their dashboards from Looker: a fixed library per client type, built and maintained in LookML by one person, who leaves on 31/12/2026. Clients cannot build a dashboard themselves; anything new goes through a request. Looker reads only the Fanalists warehouse, so it does not fit the move to Arenametrix, and its per-seat licence makes it expensive to roll out to every client. The goal is to stop depending on that licence and still let clients build their own insights at scale. The offer starts with the six first Fanalists clients to migrate and is built on the Arenametrix dataset, so it later runs for AXG clients too.
 
 - **Struggle:** weekly, high. Looker is used as a weekly source of truth: 6,190 scheduled deliveries in 90 days, Monday peak; 91 client accounts on 87 clients.
-- **Client pain (inferred from Headliner use, Fanalists):** clients want to ask their own questions about their own data. 48 free questions in two weeks on Headliner; 24 of them on "how are sales going against last year, and what should we do".
-- **How it gets built (Kévin, 30/11, as read by Claude):** the Headliner way of working (MCP plus context files, iterated per client) repeated on an AX MCP on the segmentation engine, with the Looker dashboards of the six as the requirements and the yardstick ("same figures as in Looker").
+- **Client pain (inferred from an earlier AI question tool used by Fanalists clients):** clients want to ask their own questions about their own data. 48 free questions in two weeks; 24 of them on "how are sales going against last year, and what should we do".
+- **How it gets built (Kévin, 30/11, as read by Claude):** an MCP plus context files, iterated per client, on an AX MCP on the segmentation engine, with the Looker dashboards of the six as the requirements and the yardstick ("same figures as in Looker").
 
 ## V3. The bet
 
@@ -50,7 +50,7 @@ Fanalists clients get their dashboards from Looker: a fixed library per client t
 - The real MCP, AI and data connection: the prototype runs on mock data.
 
 **Guidelines**
-- The AI calculates nothing: it picks a tool and fills in its parameters; the number comes from the engine with a fixed definition. (Update 2026-12-03: with Headliner reused, the AI writes validated query clauses; the Looker definitions in the context keep totals equal to Looker.)
+- The AI calculates nothing: it picks a tool and fills in its parameters; the number comes from the engine with a fixed definition. (Update 2026-12-03: how the query is formed is the developers' choice; the definitions in the context keep totals equal to today's figures.)
 - Every tile shows how it is calculated.
 - No data, no answer: a question the data cannot answer is refused, not guessed.
 - Ambiguous words are asked back before counting.
