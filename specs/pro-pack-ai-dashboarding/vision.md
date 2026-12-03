@@ -10,7 +10,7 @@
 | Feature | Pro Pack AI dashboarding offer (working name) |
 | Module | Business Analytics, data analysis module (place in the AX menu not decided) |
 | PM | Joost Mouw until 31/12/2026 |
-| Timing | December 2026: vision, lot specs, clickable prototype and build to-dos complete, ready to hand over. Build from Q1 2027 by the team after Joost (inferred; no date committed). **Update 2026-12-03:** plan proposal (not committed): kick-off 9/12, a first test on a Fanalists client on the Arenametrix data structure before the end of December, first test client on dashboards end of January 2027, the first six end of February. Core: an MCP server on a well-working Arenametrix data structure for Fanalists clients, with dashboarding on top. Plan: https://docs.google.com/document/d/1JSfHKFxsejs_8G_YWhqKhapahua7ywzqvPi-xwM0WPs/edit |
+| Timing | December 2026: vision, lot specs, clickable prototype and build to-dos complete, ready to hand over. Build from Q1 2027 by the team after Joost (inferred; no date committed). **Update 2026-12-03:** plan proposal (not committed): kick-off 9/12, a first test on a Fanalists client on the Arenametrix data structure before the end of December, first test client on dashboards end of January 2027, the first six end of February. Core: an MCP server on a well-working Arenametrix data structure for Fanalists clients, with dashboarding on top. Plan: https://docs.google.com/document/d/1uIYqEmwBo3P1xFFKmIaFsEfmbo1T3ECQeZvcxp1Fi_4/edit |
 | Fidelity | Clickable, mock data |
 
 ## V2. Context and struggle
