@@ -10,4 +10,6 @@ Legend: 📋 planned · 🔨 speccing · 🏗 building · ✅ shipped
 
 Underneath every lot (not front-end, not in the prototype): the field mapping Fanalists to Arenametrix, an MCP on the segmentation engine, one set of definitions, status on a past date, a field catalogue and context per client.
 
-_Vision: ./vision.md · Updated 2026-11-30_
+Update 2026-12-03: the build reuses Headliner's MCP server (`fanalists-mcp`); see the plan https://claude.ai/artifact/PBe3rBFVzh8d2wz74rkv8D
+
+_Vision: ./vision.md · Updated 2026-12-03_

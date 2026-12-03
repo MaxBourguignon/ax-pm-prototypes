@@ -10,7 +10,7 @@
 | Feature | Pro Pack AI dashboarding offer (working name) |
 | Module | Business Analytics, data analysis module (place in the AX menu not decided) |
 | PM | Joost Mouw until 31/12/2026 |
-| Timing | December 2026: vision, lot specs, clickable prototype and build to-dos complete, ready to hand over. Build from Q1 2027 by the team after Joost (inferred; no date committed) |
+| Timing | December 2026: vision, lot specs, clickable prototype and build to-dos complete, ready to hand over. Build from Q1 2027 by the team after Joost (inferred; no date committed). **Update 2026-12-03:** plan proposal (not committed): kick-off week of 7/12, first beta client end of January 2027, all six end of February; Headliner's MCP server reused after a test on Arenametrix data. Plan: https://claude.ai/artifact/PBe3rBFVzh8d2wz74rkv8D |
 | Fidelity | Clickable, mock data |
 
 ## V2. Context and struggle
@@ -50,7 +50,7 @@ Fanalists clients get their dashboards from Looker: a fixed library per client t
 - The real MCP, AI and data connection: the prototype runs on mock data.
 
 **Guidelines**
-- The AI calculates nothing: it picks a tool and fills in its parameters; the number comes from the engine with a fixed definition.
+- The AI calculates nothing: it picks a tool and fills in its parameters; the number comes from the engine with a fixed definition. (Update 2026-12-03: with Headliner reused, the AI writes validated query clauses; the Looker definitions in the context keep totals equal to Looker.)
 - Every tile shows how it is calculated.
 - No data, no answer: a question the data cannot answer is refused, not guessed.
 - Ambiguous words are asked back before counting.
