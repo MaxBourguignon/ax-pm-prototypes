@@ -61,7 +61,7 @@ Fanalists clients get their dashboards from Looker: a fixed library per client t
 | # | Job | Evidence |
 |---|---|---|
 | 01 | **See my numbers as I did in Looker**: when I start my week, I want my usual dashboards with the same figures, so that I can keep reporting without a gap | observed (Looker usage, Monday peak) |
-| 02 | **Ask my own question** (core): when sales or my audience raise a question, I want to ask it in my own words and get a tile, so that I don't wait for a request. Feels: in control of my own data | observed (Headliner questions, Fanalists) |
+| 02 | **Ask my own question** (core): when sales or my audience raise a question, I want to ask it in my own words and get a tile, so that I don't wait for a request. Feels: in control of my own data | observed (questions in an earlier AI question tool, Fanalists clients) |
 | 03 | **Compare with before**: when an edition or season is on sale, I want to compare it with the previous one, so that I see early whether I lag | observed (Comparative ticketing, 35 clients) |
 | 04 | **Share with my team**: when I have a view that works, I want my colleagues to see it too, so that we look at the same numbers | inferred (Kévin 30/11; scheduled deliveries) |
 | 05 | **Act on what I see**: when a group lags, I want to turn it into a segment, so that I can run a campaign | inferred (three-level loop) |
