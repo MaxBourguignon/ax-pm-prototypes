@@ -28,7 +28,7 @@ import Chip from '../../../components/Chip';
 import Skeleton from '../../../components/Skeleton';
 import Card from '../../../components/Card';
 import { CardBodyAll } from './CardAll';
-import { SOURCES, sourceOf, kindsFor, EVENTS, AI_PROMPTS, AI_SCRIPTS_ALL, COMPARISONS, defaultCompare, SEGMENTS, SEGMENT_PREFIX } from './mockDataAll';
+import { SOURCES, sourceOf, kindsFor, EVENTS, AI_PROMPTS, AI_SCRIPTS_ALL, COMPARISONS, defaultCompare, SEGMENTS, SEGMENT_PREFIX, historyStored } from './mockDataAll';
 import { has } from './batches';
 
 let _k = 1;
@@ -144,7 +144,7 @@ export default function BuilderAll({ open, initial, batch, tabs, defaultTab, onC
   const chooseCompare = (v) => patch(v === 'condition'
     ? { compare: v, compareWith: { field: condFields[0], value: otherValues(condFields[0])[0] } }
     : { compare: v, compareWith: undefined });
-  const showCompare = has(batch, 'compareChoice') && ['number', 'share', 'perDay'].includes(form.kind);
+  const showCompare = has(batch, 'compareChoice') && ['number', 'share', 'perDay'].includes(form.kind) && historyStored(form);
   React.useEffect(() => {
     if (form.kind === 'breakdown' && splitFields.length && !splitFields.some((f) => f.field === form.split)) {
       setForm((f) => ({ ...f, split: splitFields[0].field }));
@@ -224,7 +224,7 @@ export default function BuilderAll({ open, initial, batch, tabs, defaultTab, onC
       event: isCountdown ? eventValue(eventCond?.label.slice(9)) : undefined,
       base: form.kind === 'share' ? { label: src.noun, value: Math.round(v / 0.45) } : undefined,
       target: form.kind === 'target' ? Number(form.target) : undefined,
-      compare: form.compare, compareWith: form.compare === 'condition' ? form.compareWith : undefined,
+      compare: historyStored(form) ? form.compare : 'none', compareWith: historyStored(form) && form.compare === 'condition' ? form.compareWith : undefined,
       value: v, prev: { yesterday: Math.round(v * 0.995), lastYear: Math.round(v * 0.92), condition: Math.round(v * 0.9) },
       createdBy: initial?.createdBy ?? 'camille', createdAt: initial?.createdAt ?? 'today',
     }, tab);

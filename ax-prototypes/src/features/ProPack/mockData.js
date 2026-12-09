@@ -5,6 +5,7 @@
  */
 
 import { vizOptions } from './vizCatalog';
+import { LOOKER_TILES, LOOKER_READY_MADE } from './lookerDashboards';
 
 export const ACCOUNT = { name: 'Demo Events' };
 export const DATA_AS_OF = '29 Nov 2026';
@@ -69,7 +70,7 @@ const heat = [
   [16, 35, 31, 28, 44, 66, 51], [18, 38, 34, 33, 61, 92, 70], [25, 44, 47, 42, 55, 71, 48], [22, 40, 39, 30, 37, 45, 29],
 ];
 
-export const TILES = Object.fromEntries([
+export const TILES = { ...Object.fromEntries([
   mk('tickets', 'Tickets sold', 'single', { value: 6180, previous: 5420, fmt: 'int' },
     def('count', 'Tickets', ['Event = selected event', 'Order date in period'], 'A ticket is one product item of type "ticket" on an order that is not cancelled. Version 1.')),
   mk('revenue', 'Gross revenue', 'single', { value: 287400, previous: 251900, fmt: 'eur' },
@@ -99,20 +100,17 @@ export const TILES = Object.fromEntries([
   mk('events', 'Events on sale', 'table',
     { columns: ['Event', 'Tickets', 'Revenue (€)', 'Days to go'], rows: [['Summer Festival 2026', 6180, 287400, 214], ['Winter Nights 2026', 1240, 48600, 19], ['Spring Club Night', 380, 9500, 120]] },
     def('break down', 'Tickets and revenue', ['Events with sale open', 'One row per event'], 'Revenue as in Gross revenue. Version 1.')),
-  mk('optins', 'Contacts with marketing opt-in', 'single', { value: 41250, previous: 38900, fmt: 'int' },
+  mk('optins', 'Contacts with marketing opt-in', 'single', { value: 41250, previous: null, fmt: 'int' },
     def('count', 'People', ['Marketing opt-in = yes (Brevo)'], 'Opt-in from the Brevo permission list. Version 1.')),
-  mk('profiles', 'Unique profiles', 'single', { value: 58730, previous: 55010, fmt: 'int' },
+  mk('profiles', 'Unique profiles', 'single', { value: 58730, previous: null, fmt: 'int' },
     def('count', 'People', ['All contacts'], 'One profile per unique contact after deduplication. Version 1.')),
   mk('last24', 'Orders in the last 24 hours', 'single', { value: 142, previous: 118, fmt: 'int' },
     def('count', 'Orders', ['Event = selected event', 'Order date = yesterday'], 'Based on the daily import: "last 24 hours" is the last full day. Version 1.')),
-].map((t) => [t.id, t]));
+].map((t) => [t.id, t])), ...LOOKER_TILES };
 
-export const READY_MADE = [
-  { id: 'fanbase', name: 'Fanbase', desc: 'Who your fans are and whether your reachable base grows', tiles: ['profiles', 'optins', 'age', 'city'], looker: true },
-  { id: 'ticketing', name: 'Ticketing', desc: 'Ticket sales, revenue and buyers per event', tiles: ['tickets', 'revenue', 'buyers', 'perweek', 'age', 'city'], looker: true },
-  { id: 'live', name: 'Live ticketing', desc: 'Events on sale now, day by day', tiles: ['last24', 'tickets', 'target', 'perweek', 'events'], looker: true },
-  { id: 'compare', name: 'Comparative ticketing', desc: 'This edition against another', tiles: ['tickets', 'revenue', 'cumulative', 'age'], looker: true, defaultCompare: 'prev' },
-];
+/* Ready-made = the seven most used Looker dashboards, same structure and
+   filters (lookerDashboards.js). */
+export const READY_MADE = LOOKER_READY_MADE;
 
 export const INITIAL_MINE = [
   { id: 'm1', name: 'Summer Festival: weekly check', owner: 'Sanne de Vries', shared: 2, tiles: ['tickets', 'cumulative', 'city'], defaultCompare: 'prev' },

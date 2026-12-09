@@ -339,6 +339,27 @@ export const INITIAL_CARDS = [
 export const SEGMENTS = ['Subscription holders 26/27', 'Ticket buyers, main event', 'Kidsclub members 26/27'];
 export const SEGMENT_PREFIX = 'In segment: ';
 
+/* Which cards can show a comparison (Cédric, relayed by Joost on 9 December).
+   Past values are not stored: the platform keeps only today's value of a
+   field. A comparison is therefore two queries on transactional data: the
+   same card run again on an earlier date window (sale, purchase, registration
+   or order date up to yesterday, or up to this date last season). That only
+   works when every condition is fixed at the moment of the transaction
+   (event, season, ticket type, section, channel, product...). A condition on
+   a value that changes afterwards (a status, "renewed", a calculated field,
+   segment membership) only exists for today: the engine gives today's count, not what it was in
+   the past. Such a card offers no comparison and shows none.
+   Which fields count as changing is a prototype assumption, to confirm with
+   Cédric. */
+export const CHANGING_FIELDS = ['Status', 'Renewed for next season', 'Order status'];
+const labelText = (c) => (typeof c === 'string' ? c : c?.label ?? '');
+export function changingConditionOf(card) {
+  return (card.conditions ?? []).map(labelText).find((l) => l.startsWith(SEGMENT_PREFIX)
+    || l.includes('(calculated)')
+    || CHANGING_FIELDS.some((f) => l.startsWith(`${f} is `)));
+}
+export const historyStored = (card) => !changingConditionOf(card);
+
 /** The features a card needs before it can exist. */
 export function needsOf(card) {
   const n = ['page', ...(card.needs ?? [])];

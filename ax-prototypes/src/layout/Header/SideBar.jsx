@@ -152,8 +152,7 @@ const NAV_TABS_L1 = [
     label: "Analytics",
     Icon: IcoAnalytics,
     subitems: [
-      { id: "insights",     label: "Insight cards",        link: "/insights" },
-      { id: "insights-all", label: "All batches (mockup)", link: "/insights/all-batches" },
+      { id: "insights",     label: "Insights",             link: "/insights" },
       { id: "pro-dashboards", label: "Dashboards (Pro Pack, mockup)", link: "/pro-dashboards" },
     ],
   },

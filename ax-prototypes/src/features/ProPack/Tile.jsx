@@ -46,8 +46,15 @@ export function TileSkeleton() {
   );
 }
 
-export default function Tile({ tile, compare, highlight, onDetail, onVizChange }) {
-  const wide = (tile.shape === 'series' || tile.shape === 'matrix' || tile.shape === 'table') && tile.viz !== 'number';
+export default function Tile({ tile, compare, highlight, onDetail, onVizChange, onDownload }) {
+  if (tile.shape === 'section') {
+    return (
+      <div style={{ gridColumn: '1 / -1', paddingTop: 8, borderBottom: `1px solid ${DS.borderDivider}`, paddingBottom: 6 }}>
+        <span style={{ ...TY.titleMd, fontFamily: DS.ff, color: DS.textStrong }}>{tile.title}</span>
+      </div>
+    );
+  }
+  const wide = (tile.shape === 'series' || tile.shape === 'matrix' || tile.shape === 'table' || tile.viz === 'table') && tile.viz !== 'number';
   const opts = vizOptions(tile);
   return (
     <div style={{ gridColumn: wide ? 'span 2' : 'span 1', transition: 'box-shadow 0.4s',
@@ -65,6 +72,11 @@ export default function Tile({ tile, compare, highlight, onDetail, onVizChange }
           <Tooltip label="How this is calculated">
             <IconBtn icon={<Ico.Info s={16} />} kind="Ghost" size="Sm" aria-label="How this is calculated" onClick={() => onDetail(tile)} />
           </Tooltip>
+          <ActionMenu size="Sm" width={220} items={[
+            { label: 'View as table', icon: <Ico.List s={16} c={DS.textSecondary} />, hidden: !opts.includes('table') || tile.viz === 'table', onClick: () => onVizChange(tile.id, 'table') },
+            { label: 'Download data (CSV)', icon: <Ico.Download s={16} c={DS.textSecondary} />, onClick: () => onDownload?.(tile, 'CSV') },
+            { label: 'Download data (Excel)', icon: <Ico.Export s={16} c={DS.textSecondary} />, onClick: () => onDownload?.(tile, 'Excel') },
+          ]} />
         </div>
         <Viz tile={tile} compare={compare} />
       </Card>
