@@ -77,6 +77,20 @@ const USE_CASES = {
   ],
 
   ticket: [
+      { id: "ticket_wallet_installed",
+        label: "Contacts with a wallet pass installed",
+        hint: "Has at least one ticket whose pass is in the phone wallet",
+        filters: [
+            { objId: "ticket", fieldId: "ticketCount",      op: "gte", val: "1",           isAnchor: true, anchorPolarity: "positive", anchorLevel: "ticket" },
+            { objId: "ticket", fieldId: "walletPassStatus", op: "is",  val: ["Installed"], isAnchor: false },
+        ] },
+      { id: "ticket_wallet_not_installed",
+        label: "Ticket holders who haven't installed their pass",
+        hint: "Useful for an install reminder by email",
+        filters: [
+            { objId: "ticket", fieldId: "ticketCount",      op: "gte", val: "1",               isAnchor: true, anchorPolarity: "positive", anchorLevel: "ticket" },
+            { objId: "ticket", fieldId: "walletPassStatus", op: "is",  val: ["Not installed"], isAnchor: false },
+        ] },
       { id: "ticket_family",
         label: "Contacts who bought for a family show",
         filters: [

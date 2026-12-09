@@ -39,6 +39,7 @@ import ActionMenu from '../../components/ActionMenu';
 import KpiCard from '../../components/Kpi';
 import Toast from '../../components/Toast';
 import { EmptyState, ErrorState, ConfirmDialog } from '../../components/Feedback';
+import { SendToMenu } from '../Destinations/DestinationsUI';
 
 /* ── Helpers ────────────────────────────────────────────────────────────────── */
 const TODAY = new Date('2026-06-05T00:00:00');
@@ -702,6 +703,7 @@ function ListRecordPage({ list: l, canManage, onBack, onEdit, onDelete, onViewCo
                     { label: 'Delete', icon: <Ico.Trash s={16} c={DS.actionDanger} />, onClick: () => onDelete(l), danger: true, hidden: !canManage },
                   ]}
                 />
+                <SendToMenu segmentName={l.name} count={l.contacts} />
                 <Btn type={canManage ? 'Secondary' : 'Primary'} onClick={onViewContacts}>View contacts</Btn>
                 {canManage && <Btn type="Primary" onClick={() => onEdit(l)}>Edit list</Btn>}
               </>

@@ -27,6 +27,8 @@ import ContactFields from './features/Admin/ContactFields'
 import UseCaseEditor from './features/Admin/UseCaseEditor'
 import ArenaPulseStudio from './features/ArenaPulse/ArenaPulseStudio'
 import ConnectImport from './features/Connect/ConnectImport'
+import DestinationsCatalogue from './features/Destinations/DestinationsCatalogue'
+import DestinationDetail from './features/Destinations/DestinationDetail'
 
 function App() {
 
@@ -53,6 +55,8 @@ function App() {
                     <Route path="/loyalty/dashboard" element={<LoyaltyDashboard />} />
                     <Route path="/loyalty/rewards"   element={<LoyaltyRewards />} />
                     <Route path="/connect" element={<ConnectImport />} />
+                    <Route path="/destinations" element={<DestinationsCatalogue />} />
+                    <Route path="/destinations/:id" element={<DestinationDetail />} />
                     <Route path="/sms" element={<SmsManagement />} />
                     <Route path="/admin" element={<AdminHome />} />
                     <Route path="/admin/entity-merge" element={<EntityMerge />} />

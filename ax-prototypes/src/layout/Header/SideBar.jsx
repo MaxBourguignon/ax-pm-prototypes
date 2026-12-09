@@ -136,6 +136,7 @@ const IcoAngleLeft = ({ s = 16, c }) => (
 
 // Connect — from the shared icon catalog.
 const IcoConnect = ({ s = 20, c }) => <Ico.Connect s={s} c={c} />;
+const IcoDestinations = ({ s = 20, c }) => <Ico.Send s={s} c={c} />;
 
 // Patronage — hand holding a heart.
 const IcoPatronage = ({ s = 20, c }) => (
@@ -216,6 +217,13 @@ const NAV_TABS_L1 = [
     label: "Connect",
     Icon: IcoConnect,
     link: "/connect",
+    subitems: [],
+  },
+  {
+    id: "destinations",
+    label: "Destinations",
+    Icon: IcoDestinations,
+    link: "/destinations",
     subitems: [],
   },
 ];

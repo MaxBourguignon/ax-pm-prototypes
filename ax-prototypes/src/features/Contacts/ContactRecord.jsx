@@ -63,6 +63,8 @@ import ColumnCustomizer from "../../components/ColumnCustomizer";
 import Placeholder from "../../components/Placeholder";
 import PageHeader from "../../components/PageHeader";
 import { purchasedTickets, receivedTickets } from "../../utils/beneficiaries";
+import { walletFor } from "../../utils/walletPasses";
+import { Tooltip } from "../../components/Tooltip";
 
 const PAGE_SIZE = 10;
 /* The mock dataset is anchored to a fixed "now" so recency labels stay stable. */
@@ -651,6 +653,24 @@ function ContactLink({ person }) {
   );
 }
 
+/* Event name, with a wallet icon when the ticket's pass is in the phone wallet
+   (Destinations spec §4). Mock status from utils/walletPasses.js, keyed on the buyer. */
+function WalletEvent({ line }) {
+  const w = walletFor(line.buyer?.id, line);
+  const name = line.event || "—";
+  if (!w || w.walletPassStatus === "Not installed") return name;
+  const on = w.walletPassStatus === "Installed";
+  const when = w.walletInstalledAt ? new Date(`${w.walletInstalledAt}T00:00:00`).toLocaleDateString("en-GB") : "";
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+      <Tooltip label={on ? `Wallet pass · ${w.walletProvider} · installed ${when}` : `Wallet pass removed · ${w.walletProvider}`}>
+        <span style={{ display: "inline-flex" }}><Ico.Wallet s={16} c={on ? DS.feedbackSuccess : DS.textMuted} /></span>
+      </Tooltip>
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{name}</span>
+    </span>
+  );
+}
+
 function buildTicketRows(tickets = []) {
   return [...(tickets || [])]
     .sort((a, b) => String(b.purchaseDate || "").localeCompare(String(a.purchaseDate || ""))
@@ -692,7 +712,7 @@ function buildTicketRows(tickets = []) {
         purchaseId: t.purchaseId || "—",
         productType: t.productType || "—",
         eventType: t.type || "—",
-        event: t.event || "—",
+        event: <WalletEvent line={t} />,
         performance: t.performance ? formatDateTime(t.performance) : formatDate(t.eventDate),
         venue: t.venue || "—",
         category: t.category || "—",

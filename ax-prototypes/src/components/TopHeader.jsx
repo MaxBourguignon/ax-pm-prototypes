@@ -31,6 +31,9 @@ const LABELS = {
   support: 'Support',
   admin: 'Admin console',
   'arenapulse-studio': 'ArenaPulse studio',
+  raange: 'Raange SMS',
+  googleads: 'Google Ads',
+  meta: 'Meta Ads',
   // Hand-over batch — one name per page: sidebar = breadcrumb = page title.
   'use-cases': 'Segmentation use cases',
   b2c: 'B2C Admin',

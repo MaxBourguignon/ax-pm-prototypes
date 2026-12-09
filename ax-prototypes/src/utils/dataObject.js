@@ -278,6 +278,11 @@ const DATA_OBJECTS = [
       { id: "ticketStatus",        label: "Ticket status",          type: "enum",   level: "any", group: "Ticket", status: "live", choices: ["Reserved", "Sold", "Refunded", "Cancelled"] },
       { id: "ticketPrice",         label: "Ticket pricing formula", type: "enum",   level: "any", group: "Ticket", status: "live", choices: ["Full price", "Reduced", "Youth", "Senior", "Group", "Invitation"] },
       { id: "access",              label: "Access",                 type: "enum",   level: "any", group: "Ticket", status: "spec", choices: ["Main entrance", "North gate", "South gate", "VIP entrance"] },
+      // Wallet — status of the ticket's pass, sent back by the wallet provider
+      // (Destinations spec §4; stored as ticket_params wallet_pass_status / wallet_provider / wallet_installed_at).
+      { id: "walletPassStatus",    label: "Wallet pass",            type: "enum",   level: "any", group: "Wallet", status: "spec", choices: ["Installed", "Not installed", "Uninstalled"] },
+      { id: "walletProvider",      label: "Wallet provider",        type: "enum",   level: "any", group: "Wallet", status: "spec", choices: ["The Wallet Crew"] },
+      { id: "walletInstalledAt",   label: "Pass installed date",    type: "date",   level: "any", group: "Wallet", status: "spec" },
       // Product
       { id: "priceExclTax",        label: "Price excl. tax",        type: "number", level: "any", group: "Product", status: "spec" },
       { id: "specification",       label: "Specification",          type: "enum",   level: "any", group: "Product", status: "spec", choices: ["Orchestra, row F", "Balcony", "Standing", "Box"] },

@@ -22,6 +22,8 @@ import ConsentActionModal from "./ConsentActionModal";
 import ColumnCustomizer from "../../components/ColumnCustomizer";
 import ActionMenu from "../../components/ActionMenu";
 import ViewsBar from "./ViewsBar";
+import { withWallet } from "../../utils/walletPasses";
+import { SendToMenu } from "../Destinations/DestinationsUI";
 import ViewModal from "./ViewModal";
 import { FilterBlock } from "./segment/SegmentBuilder";
 import {
@@ -91,7 +93,7 @@ const CONTACTS = contactsData.map((c, i) => {
     structure: c.structure, loyalty: c.loyalty, lists: c.lists,
     acquisitionSource: c.source?.acquisitionSource, createdAt: c.source?.createdAt,
     totalSpending: c.stats?.totalSpending?.amount, currency: c.stats?.totalSpending?.currency || "EUR", lastPurchaseDate: c.stats?.lastPurchase?.date, recency: recencyDays(c.tickets),
-    _fullData: c, anonymized,
+    _fullData: withWallet(c), anonymized,
   };
   if (!anonymized) return base;
   const h = anonHash(c.id);
@@ -240,6 +242,7 @@ const LINE_OBJECTS = {
       ticketStatus: "status", ticketCategory: "category", ticketPrice: "priceFormula", eventName: "event",
       eventType: "type", venue: "venue", representationDate: "performance", purchaseDate: "purchaseDate",
       supplier: "salesChannel", price: "price",
+      walletPassStatus: "walletPassStatus", walletProvider: "walletProvider", walletInstalledAt: "walletInstalledAt",
     },
     statuses: ["ticketStatus", "orderStatus", "paymentStatus"],
     totals: {
@@ -799,6 +802,11 @@ export default function ContactsPage({ selectedContact, setSelectedContact }) {
             </span>
             {/* DS Atoms/Badge — was hand-rolled at 11px; the atom is labelMd 12/16/500. */}
             {applied && <Badge tone="success">Segmented</Badge>}
+            {applied && (
+              <span style={{ marginLeft: "auto" }}>
+                <SendToMenu segmentName={describeSeg(applied).join(" · ") || "Segment"} count={sorted.length} />
+              </span>
+            )}
             {selected.size > 0 && <Badge>{selected.size} selected</Badge>}
           </div>
         )}
